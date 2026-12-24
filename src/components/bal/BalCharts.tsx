@@ -1,16 +1,15 @@
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, TrendingUp } from 'lucide-react';
 import type { BalChartPoint } from '../../types';
 
 interface BalChartsProps {
@@ -28,139 +27,128 @@ export function BalCharts({ data }: BalChartsProps) {
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      {/* OVR Progression */}
+      {/* OVR Progression — Clean Editorial Line Chart */}
       <div className="cv-card p-5">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-baseline justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink">
-              <TrendingUp className="h-4 w-4 text-accent" />
-              Biểu đồ phát triển OVR qua các mùa
+            <span className="cv-kicker">/ OVR PROGRESSION</span>
+            <h3 className="mt-0.5 font-display text-xl font-bold uppercase tracking-tight text-ink">
+              Phát triển OVR qua các mùa
             </h3>
-            <p className="text-xs text-ink-muted">
-              Theo dõi đà tăng trưởng chỉ số tổng quát cuối mỗi mùa
-            </p>
           </div>
         </div>
 
-        <div className="h-60 w-full">
+        <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
+            <LineChart
               data={data}
-              margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+              margin={{ top: 8, right: 12, left: -18, bottom: 0 }}
             >
-              <defs>
-                <linearGradient id="cvOvrFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--cv-chart-ovr)"
-                    stopOpacity={0.35}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--cv-chart-ovr)"
-                    stopOpacity={0.02}
-                  />
-                </linearGradient>
-              </defs>
               <CartesianGrid
-                strokeDasharray="3 3"
+                strokeDasharray="2 4"
+                vertical={false}
                 stroke="var(--cv-chart-grid)"
               />
               <XAxis
                 dataKey="season"
-                tick={{ fill: 'var(--cv-text-secondary)', fontSize: 11 }}
+                tick={{ fill: 'var(--cv-text-muted)', fontSize: 11 }}
                 axisLine={{ stroke: 'var(--cv-border)' }}
                 tickLine={false}
               />
               <YAxis
                 domain={[minOvr, maxOvr]}
-                tick={{ fill: 'var(--cv-text-secondary)', fontSize: 11 }}
+                tick={{ fill: 'var(--cv-text-muted)', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'var(--cv-bg-elevated)',
+                  backgroundColor: 'var(--cv-bg-surface)',
                   border: '1px solid var(--cv-border-strong)',
-                  borderRadius: '0.6rem',
+                  borderRadius: '0.375rem',
                   fontSize: '12px',
                   color: 'var(--cv-text-primary)',
                 }}
               />
-              <Area
+              <Line
                 type="monotone"
                 dataKey="ovr"
                 name="OVR cuối mùa"
                 stroke="var(--cv-chart-ovr)"
-                strokeWidth={2.5}
-                fill="url(#cvOvrFill)"
-                dot={{ r: 4, fill: 'var(--cv-chart-ovr)' }}
-                activeDot={{ r: 6 }}
+                strokeWidth={2.25}
+                dot={{
+                  r: 4,
+                  fill: 'var(--cv-bg-surface)',
+                  stroke: 'var(--cv-chart-ovr)',
+                  strokeWidth: 2,
+                }}
+                activeDot={{ r: 6, fill: 'var(--cv-chart-ovr)' }}
               />
-            </AreaChart>
+            </LineChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Goals & Assists */}
+      {/* Goals & Assists — Crisp Editorial Bar Chart */}
       <div className="cv-card p-5">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-baseline justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink">
-              <BarChart3 className="h-4 w-4 text-info" />
-              Đóng góp Bàn thắng & Kiến tạo (G/A)
+            <span className="cv-kicker">/ ATTACKING OUTPUT</span>
+            <h3 className="mt-0.5 font-display text-xl font-bold uppercase tracking-tight text-ink">
+              Bàn thắng & Kiến tạo theo mùa
             </h3>
-            <p className="text-xs text-ink-muted">
-              So sánh hiệu suất tấn công giữa các mùa giải
-            </p>
           </div>
         </div>
 
-        <div className="h-60 w-full">
+        <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
-              margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+              margin={{ top: 8, right: 12, left: -18, bottom: 0 }}
             >
               <CartesianGrid
-                strokeDasharray="3 3"
+                strokeDasharray="2 4"
+                vertical={false}
                 stroke="var(--cv-chart-grid)"
               />
               <XAxis
                 dataKey="season"
-                tick={{ fill: 'var(--cv-text-secondary)', fontSize: 11 }}
+                tick={{ fill: 'var(--cv-text-muted)', fontSize: 11 }}
                 axisLine={{ stroke: 'var(--cv-border)' }}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: 'var(--cv-text-secondary)', fontSize: 11 }}
+                tick={{ fill: 'var(--cv-text-muted)', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'var(--cv-bg-elevated)',
+                  backgroundColor: 'var(--cv-bg-surface)',
                   border: '1px solid var(--cv-border-strong)',
-                  borderRadius: '0.6rem',
+                  borderRadius: '0.375rem',
                   fontSize: '12px',
                   color: 'var(--cv-text-primary)',
                 }}
               />
               <Legend
-                wrapperStyle={{ fontSize: '11px', color: 'var(--cv-text-secondary)' }}
+                wrapperStyle={{
+                  fontSize: '11px',
+                  color: 'var(--cv-text-secondary)',
+                }}
               />
               <Bar
                 dataKey="goals"
                 name="Bàn thắng"
                 fill="var(--cv-chart-goals)"
-                radius={[4, 4, 0, 0]}
+                radius={[2, 2, 0, 0]}
               />
               <Bar
                 dataKey="assists"
                 name="Kiến tạo"
                 fill="var(--cv-chart-assists)"
-                radius={[4, 4, 0, 0]}
+                radius={[2, 2, 0, 0]}
               />
             </BarChart>
           </ResponsiveContainer>

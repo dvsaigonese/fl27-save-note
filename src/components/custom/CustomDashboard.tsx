@@ -76,75 +76,64 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
 
   return (
     <div className="space-y-6">
-      {/* Custom Identity Card */}
-      <section className="cv-card p-5">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-line-strong bg-elevated">
-              {profile.avatar ? (
-                <img
-                  src={profile.avatar}
-                  alt={profile.title}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-purple">
-                  <Sparkles className="h-8 w-8" />
-                </div>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-xl font-bold text-ink">
-                  {profile.title}
-                </h3>
-                {profile.clubOrTeam && (
-                  <Badge tone="purple">{profile.clubOrTeam}</Badge>
-                )}
-              </div>
-              {profile.subtitle && (
-                <p className="text-xs text-ink-secondary">{profile.subtitle}</p>
-              )}
-              {profile.bio && (
-                <p className="max-w-2xl text-xs text-ink-muted">{profile.bio}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {profile.ratingValue && (
-              <div className="rounded-xl border border-purple/30 bg-purple-soft px-4 py-2 text-center">
-                <div className="text-[10px] uppercase tracking-wider text-purple">
-                  {profile.ratingLabel || 'Mục tiêu'}
-                </div>
-                <div className="font-display text-lg font-bold text-purple">
-                  {profile.ratingValue}
-                </div>
-              </div>
+      <section className="cv-card grid grid-cols-1 divide-y divide-line md:grid-cols-12 md:divide-x md:divide-y-0">
+        <div className="flex flex-col justify-between gap-4 p-6 md:col-span-8">
+          <span className="cv-kicker">/ CUSTOM CAREER · {save.gameVersion}</span>
+          <div className="flex items-center gap-4">
+            {profile.avatar && (
+              <img
+                src={profile.avatar}
+                alt={profile.title}
+                className="h-16 w-16 rounded-sm border border-line object-cover"
+              />
             )}
-            <button
-              type="button"
-              onClick={() => setEditingProfile(true)}
-              className="cv-btn cv-btn-secondary text-xs"
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-              Sửa hồ sơ
-            </button>
+            <div>
+              <h2 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">
+                {profile.title}
+              </h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                {profile.clubOrTeam && (
+                  <span className="font-semibold text-ink">
+                    {profile.clubOrTeam}
+                  </span>
+                )}
+                {profile.subtitle && <span>· {profile.subtitle}</span>}
+              </div>
+            </div>
           </div>
+          {profile.bio && (
+            <p className="text-xs text-ink-muted">{profile.bio}</p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 bg-canvas/40 p-6 md:col-span-4 md:flex-col md:items-end">
+          <div className="text-left md:text-right">
+            <div className="cv-kicker">
+              {profile.ratingLabel || 'MỤC TIÊU'}
+            </div>
+            <div className="mt-1 font-display text-3xl font-bold uppercase text-ink">
+              {profile.ratingValue || '—'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditingProfile(true)}
+            className="cv-btn cv-btn-secondary text-xs"
+          >
+            <Edit3 className="h-3.5 w-3.5" />
+            Sửa hồ sơ
+          </button>
         </div>
       </section>
 
-      {/* Custom Seasons */}
       <section className="cv-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink">
-              <Calendar className="h-4 w-4 text-purple" />
-              Nhật ký thành tích theo mùa (Custom)
+            <span className="cv-kicker">/ SEASON LOG</span>
+            <h3 className="mt-0.5 flex items-center gap-2 font-display text-xl font-bold uppercase tracking-tight text-ink">
+              <Calendar className="h-4 w-4 text-accent" />
+              Nhật ký thành tích theo mùa
             </h3>
-            <p className="text-xs text-ink-muted">
-              Linh hoạt theo dõi mọi thể thức chơi (ĐTQG, thử thách học viện, Road to Glory...).
-            </p>
           </div>
           <button
             type="button"
@@ -179,7 +168,7 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
             {sortedSeasons.map((season) => (
               <div
                 key={season.id}
-                className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 hover:bg-elevated/35"
+                className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 hover:bg-hover/40"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +177,7 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                     </span>
                     <Badge tone="neutral">{season.team || '—'}</Badge>
                     {season.summaryMetricValue && (
-                      <Badge tone="purple">
+                      <Badge tone="accent">
                         {season.summaryMetricLabel}: {season.summaryMetricValue}
                       </Badge>
                     )}
@@ -199,19 +188,19 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-3 font-mono text-xs">
+                  <div className="cv-num flex items-center gap-3 font-mono text-xs">
                     <span className="text-ink-secondary">
                       {season.matches} trận
                     </span>
-                    <span className="text-accent">
+                    <span className="font-semibold text-accent">
                       {season.highlightLabel}: {season.highlightNumber}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5">
                     <button
                       type="button"
                       onClick={() => setSeasonForm({ ...season })}
-                      className="rounded p-1.5 text-ink-muted hover:bg-hover hover:text-ink"
+                      className="rounded p-1.5 text-ink-muted hover:bg-surface hover:text-ink"
                     >
                       <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -232,7 +221,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
 
       <TransfersTimeline save={save} showTransfers={false} />
 
-      {/* Edit Custom Profile Modal */}
       <Modal
         open={editingProfile}
         onClose={() => setEditingProfile(false)}
@@ -304,7 +292,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 onChange={(e) =>
                   setProfileForm((f) => ({ ...f, ratingLabel: e.target.value }))
                 }
-                placeholder="VD: Mục tiêu / OVR / Thứ hạng FIFA"
               />
             </div>
             <div>
@@ -318,7 +305,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 onChange={(e) =>
                   setProfileForm((f) => ({ ...f, ratingValue: e.target.value }))
                 }
-                placeholder="VD: Top 10, Vô địch World Cup"
               />
             </div>
           </div>
@@ -338,7 +324,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
         </form>
       </Modal>
 
-      {/* Edit Custom Season Modal */}
       <Modal
         open={Boolean(seasonForm)}
         onClose={() => setSeasonForm(null)}
@@ -376,7 +361,7 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 <input
                   type="number"
                   min={1}
-                  className="cv-input font-mono"
+                  className="cv-input cv-num font-mono"
                   value={seasonForm.seasonNumber}
                   onChange={(e) =>
                     setSeasonForm({
@@ -404,11 +389,10 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 />
               </div>
             </div>
-
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                  Đội bóng / Bối cảnh
+                  Đội bóng
                 </label>
                 <input
                   type="text"
@@ -426,7 +410,7 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 <input
                   type="number"
                   min={0}
-                  className="cv-input font-mono"
+                  className="cv-input cv-num font-mono"
                   value={seasonForm.matches}
                   onChange={(e) =>
                     setSeasonForm({
@@ -466,7 +450,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                       summaryMetricValue: e.target.value,
                     })
                   }
-                  placeholder="VD: Vô địch, Thăng hạng..."
                 />
               </div>
               <div>
@@ -483,7 +466,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                       highlightLabel: e.target.value,
                     })
                   }
-                  placeholder="VD: Bàn thắng, Trận thắng..."
                 />
               </div>
               <div>
@@ -492,7 +474,7 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 </label>
                 <input
                   type="number"
-                  className="cv-input font-mono"
+                  className="cv-input cv-num font-mono"
                   value={seasonForm.highlightNumber}
                   onChange={(e) =>
                     setSeasonForm({
@@ -503,7 +485,6 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
                 />
               </div>
             </div>
-
             <div>
               <label className="mb-1 block text-xs font-medium text-ink-secondary">
                 Ghi chú

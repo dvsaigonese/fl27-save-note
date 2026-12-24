@@ -10,11 +10,15 @@ Thiết kế tách lớp rõ ràng để có thể thay đổi toàn bộ giao d
 
 ```text
 ├── .github/workflows/deploy.yml   # Tự động build & deploy GitHub Pages khi push lên main
-├── public/data/careers.json       # File backup/seed tĩnh nạp tự động khi mở trên trình duyệt mới
+├── DESIGN_SYSTEM.md               # Quy chuẩn màu Light/Dark, typography & lưới Swiss Editorial
+├── public/
+│   ├── assets/trophies/           # Logo chính thức PNG của các giải đấu & danh hiệu bóng đá
+│   └── data/careers.json          # File backup/seed tĩnh nạp tự động khi mở trên trình duyệt mới
 ├── src/
+│   ├── data/trophyCatalog.ts      # Ánh xạ danh hiệu ↔ logo cục bộ (tương thích BASE_URL GitHub Pages)
 │   ├── types/                     # Toàn bộ TypeScript interfaces (không phụ thuộc UI)
-│   ├── store/                     # Zustand store, CRUD, tính thống kê, import/export, localStorage
-│   ├── styles/                    # CSS variables / design tokens (tokens.css) & Tailwind theme
+│   ├── store/                     # Zustand store, CRUD, bộ lọc/sắp xếp, tính thống kê, import/export
+│   ├── styles/                    # CSS variables / design tokens (tokens.css) Light & Dark mode
 │   └── components/                # UI thuần hiển thị chia theo module (layout, bal, manager, custom, trophies, notes, sync)
 ```
 

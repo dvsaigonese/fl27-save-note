@@ -203,7 +203,7 @@ export function DataSyncModal({ open, onClose }: DataSyncModalProps) {
             <button
               type="button"
               onClick={handleExportRawCareersJson}
-              className="text-xs font-medium text-info hover:underline"
+              className="text-xs font-medium text-accent hover:underline"
             >
               Tải file careers.json để commit vào repo →
             </button>

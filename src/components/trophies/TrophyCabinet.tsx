@@ -1,17 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
-  Award,
-  Crown,
   Edit2,
-  Flame,
-  Globe,
-  Medal,
   Plus,
-  Shield,
-  Sparkles,
-  Star,
+  Search,
   Trash2,
-  Trophy,
 } from 'lucide-react';
 import {
   createId,
@@ -22,81 +14,18 @@ import {
 import type {
   CareerSave,
   GroupedTrophy,
-  TrophyAccent,
   TrophyAward,
   TrophyCategory,
-  TrophyIconKey,
 } from '../../types';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { ImageUploadField } from '../common/ImageUploadField';
 import { Modal } from '../common/Modal';
+import { TrophyLogo } from '../common/TrophyLogo';
 
 interface TrophyCabinetProps {
   save: CareerSave;
 }
-
-const TROPHY_ICONS: Record<TrophyIconKey, typeof Trophy> = {
-  trophy: Trophy,
-  medal: Medal,
-  crown: Crown,
-  star: Star,
-  award: Award,
-  shield: Shield,
-  flame: Flame,
-  globe: Globe,
-};
-
-const ACCENT_STYLES: Record<
-  TrophyAccent,
-  { ring: string; bg: string; text: string; badge: string }
-> = {
-  gold: {
-    ring: 'border-gold/35',
-    bg: 'bg-gold-soft',
-    text: 'text-gold',
-    badge: 'bg-gold text-canvas',
-  },
-  silver: {
-    ring: 'border-silver/35',
-    bg: 'bg-silver-soft',
-    text: 'text-silver',
-    badge: 'bg-silver text-canvas',
-  },
-  emerald: {
-    ring: 'border-accent/35',
-    bg: 'bg-accent-soft',
-    text: 'text-accent',
-    badge: 'bg-accent text-accent-contrast',
-  },
-  blue: {
-    ring: 'border-info/35',
-    bg: 'bg-info-soft',
-    text: 'text-info',
-    badge: 'bg-info text-canvas',
-  },
-  purple: {
-    ring: 'border-purple/35',
-    bg: 'bg-purple-soft',
-    text: 'text-purple',
-    badge: 'bg-purple text-canvas',
-  },
-  crimson: {
-    ring: 'border-danger/35',
-    bg: 'bg-danger-soft',
-    text: 'text-danger',
-    badge: 'bg-danger text-white',
-  },
-};
-
-const ACCENT_OPTIONS: Array<{ id: TrophyAccent; label: string }> = [
-  { id: 'gold', label: 'Vàng Gold' },
-  { id: 'silver', label: 'Bạc Silver' },
-  { id: 'blue', label: 'Xanh UCL' },
-  { id: 'emerald', label: 'Xanh Ngọc' },
-  { id: 'purple', label: 'Tím Hoàng gia' },
-  { id: 'crimson', label: 'Đỏ Đậm' },
-];
 
 export function TrophyCabinet({ save }: TrophyCabinetProps) {
   const allPresets = useAllTrophyPresets();
@@ -119,15 +48,14 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     );
   }, [grouped, selectedGroupKey]);
 
-  // Add / Edit Award Modal
+  // Add / Edit Award Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAwardId, setEditingAwardId] = useState<string | null>(null);
   const [sourceMode, setSourceMode] = useState<'preset' | 'custom'>('preset');
   const [category, setCategory] = useState<TrophyCategory>('team');
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('ucl');
+  const [presetQuery, setPresetQuery] = useState('');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('uel');
   const [customName, setCustomName] = useState('');
-  const [customIcon, setCustomIcon] = useState<TrophyIconKey>('trophy');
-  const [customAccent, setCustomAccent] = useState<TrophyAccent>('gold');
   const [customImageUrl, setCustomImageUrl] = useState<string | undefined>(
     undefined
   );
@@ -135,15 +63,6 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
   const [seasonLabel, setSeasonLabel] = useState(
     save.currentSeasonLabel || 'Mùa 3'
   );
-  const [club, setClub] = useState(
-    save.mode === 'MANAGER'
-      ? save.managerProfile.currentClub
-      : save.mode === 'CUSTOM'
-        ? save.customProfile.clubOrTeam
-        : save.playerProfile.currentClub
-  );
-  const [notes, setNotes] = useState('');
-
   const defaultClub =
     save.mode === 'MANAGER'
       ? save.managerProfile.currentClub
@@ -151,12 +70,16 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         ? save.customProfile.clubOrTeam
         : save.playerProfile.currentClub;
 
+  const [club, setClub] = useState(defaultClub);
+  const [notes, setNotes] = useState('');
+
   const openAddModal = (
     cat: TrophyCategory = 'team',
     prefillGroup?: GroupedTrophy
   ) => {
     setEditingAwardId(null);
     setCategory(cat);
+    setPresetQuery('');
     setSeasonLabel(save.currentSeasonLabel || 'Mùa 3');
     setClub(defaultClub || '');
     setNotes('');
@@ -165,11 +88,10 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
       if (prefillGroup.presetId) {
         setSourceMode('preset');
         setSelectedPresetId(prefillGroup.presetId);
+        setCustomImageUrl(undefined);
       } else {
         setSourceMode('custom');
         setCustomName(prefillGroup.name);
-        setCustomIcon(prefillGroup.icon);
-        setCustomAccent(prefillGroup.accent);
         setCustomImageUrl(prefillGroup.imageUrl);
         setSaveAsPreset(false);
       }
@@ -178,8 +100,6 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
       const firstPreset = allPresets.find((p) => p.category === cat);
       setSelectedPresetId(firstPreset?.id ?? 'ucl');
       setCustomName('');
-      setCustomIcon(cat === 'team' ? 'trophy' : 'award');
-      setCustomAccent('gold');
       setCustomImageUrl(undefined);
       setSaveAsPreset(true);
     }
@@ -190,6 +110,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
   const openEditAward = (award: TrophyAward) => {
     setEditingAwardId(award.id);
     setCategory(award.category);
+    setPresetQuery('');
     setSeasonLabel(award.seasonLabel);
     setClub(award.club);
     setNotes(award.notes ?? '');
@@ -201,8 +122,6 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     } else {
       setSourceMode('custom');
       setCustomName(award.name);
-      setCustomIcon(award.icon ?? 'trophy');
-      setCustomAccent(award.accent ?? 'gold');
       setCustomImageUrl(award.imageUrl);
       setSaveAsPreset(false);
     }
@@ -226,9 +145,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         seasonLabel: seasonLabel.trim() || 'Mùa giải',
         club: club.trim() || '—',
         notes: notes.trim() || undefined,
-        icon: preset.icon,
-        accent: preset.accent,
-        imageUrl: customImageUrl || preset.imageUrl,
+        imageUrl: customImageUrl || undefined,
       };
     } else {
       const nameClean = customName.trim();
@@ -238,8 +155,8 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         const created = addTrophyPreset({
           name: nameClean,
           category,
-          icon: customIcon,
-          accent: customAccent,
+          icon: 'trophy',
+          accent: 'gold',
           imageUrl: customImageUrl,
         });
         presetId = created.id;
@@ -252,8 +169,6 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         seasonLabel: seasonLabel.trim() || 'Mùa giải',
         club: club.trim() || '—',
         notes: notes.trim() || undefined,
-        icon: customIcon,
-        accent: customAccent,
         imageUrl: customImageUrl,
       };
     }
@@ -262,240 +177,220 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     setModalOpen(false);
   };
 
-  const renderTrophyGrid = (
+  const teamTotal = grouped.team.reduce((sum, g) => sum + g.count, 0);
+  const individualTotal = grouped.individual.reduce(
+    (sum, g) => sum + g.count,
+    0
+  );
+
+  const renderGallerySection = (
     groups: GroupedTrophy[],
     cat: TrophyCategory,
+    kicker: string,
     title: string,
-    subtitle: string
-  ) => {
-    const totalCount = groups.reduce((acc, g) => acc + g.count, 0);
-
-    return (
-      <section className="cv-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                cat === 'team'
-                  ? 'bg-gold-soft text-gold'
-                  : 'bg-purple-soft text-purple'
-              }`}
-            >
-              {cat === 'team' ? (
-                <Trophy className="h-4 w-4" />
-              ) : (
-                <Crown className="h-4 w-4" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-base font-bold text-ink">
-                  {title}
-                </h3>
-                <Badge tone={cat === 'team' ? 'gold' : 'purple'} className="font-mono">
-                  {totalCount}
-                </Badge>
-              </div>
-              <p className="text-xs text-ink-muted">{subtitle}</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => openAddModal(cat)}
-            className="cv-btn cv-btn-secondary text-xs"
-          >
-            <Plus className="h-3.5 w-3.5 text-gold" />
-            Thêm {cat === 'team' ? 'Danh hiệu Tập thể' : 'Danh hiệu Cá nhân'}
-          </button>
-        </div>
-
-        <div className="p-5">
-          {groups.length === 0 ? (
-            <EmptyState
-              icon={
-                cat === 'team' ? (
-                  <Trophy className="h-5 w-5 text-gold" />
-                ) : (
-                  <Crown className="h-5 w-5 text-purple" />
-                )
-              }
-              title={
-                cat === 'team'
-                  ? 'Chưa có danh hiệu tập thể nào'
-                  : 'Chưa có danh hiệu cá nhân nào'
-              }
-              description={
-                cat === 'team'
-                  ? 'Thêm các chức vô địch VĐQG, Cúp QG, UCL, UEL, World Cup... Các cúp trùng tên sẽ tự động gom nhóm x1, x2, x3.'
-                  : "Thêm Ballon d'Or, Chiếc giày vàng, Vua phá lưới, Cầu thủ/HLV xuất sắc nhất mùa..."
-              }
-              action={
-                <button
-                  type="button"
-                  onClick={() => openAddModal(cat)}
-                  className="cv-btn cv-btn-primary text-xs"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Thêm danh hiệu đầu tiên
-                </button>
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {groups.map((group) => {
-                const Icon = TROPHY_ICONS[group.icon] ?? Trophy;
-                const style = ACCENT_STYLES[group.accent] ?? ACCENT_STYLES.gold;
-
-                return (
-                  <div
-                    key={group.groupKey}
-                    className={`group relative flex flex-col justify-between rounded-xl border bg-input/70 p-4 transition-all hover:-translate-y-0.5 hover:bg-elevated/70 ${style.ring}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedGroupKey(group.groupKey)}
-                      className="flex flex-col items-start gap-3 text-left"
-                    >
-                      <div className="flex w-full items-start justify-between gap-2">
-                        <div
-                          className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border ${style.ring} ${style.bg} ${style.text}`}
-                        >
-                          {group.imageUrl ? (
-                            <img
-                              src={group.imageUrl}
-                              alt={group.name}
-                              className="h-full w-full object-contain p-1"
-                            />
-                          ) : (
-                            <Icon className="h-6 w-6" />
-                          )}
-                        </div>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${style.badge}`}
-                        >
-                          x{group.count}
-                        </span>
-                      </div>
-
-                      <div className="w-full">
-                        <h4 className="font-display text-sm font-bold leading-snug text-ink">
-                          {group.name}
-                        </h4>
-                        <div className="mt-1.5 space-y-0.5 text-[11px] text-ink-secondary">
-                          {group.awards.slice(0, 2).map((aw) => (
-                            <div key={aw.id} className="truncate">
-                              <span className="font-mono text-ink-muted">
-                                {aw.seasonLabel}
-                              </span>{' '}
-                              • {aw.club}
-                            </div>
-                          ))}
-                          {group.awards.length > 2 && (
-                            <div className="text-[11px] font-medium text-accent">
-                              +{group.awards.length - 2} lần vô địch khác (bấm xem)
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-
-                    {/* Hover Tooltip Popover Preview */}
-                    <div className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-64 -translate-x-1/2 rounded-lg border border-line-strong bg-elevated p-3 opacity-0 shadow-xl transition-all group-hover:visible group-hover:opacity-100">
-                      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink">
-                        <span className="truncate">{group.name}</span>
-                        <span className={`font-mono ${style.text}`}>
-                          x{group.count}
-                        </span>
-                      </div>
-                      <ul className="space-y-1 text-[11px] text-ink-secondary">
-                        {group.awards.map((aw) => (
-                          <li key={aw.id} className="flex justify-between gap-2">
-                            <span className="font-mono text-ink-muted">
-                              {aw.seasonLabel}
-                            </span>
-                            <span className="truncate font-medium text-ink">
-                              {aw.club}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5 text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedGroupKey(group.groupKey)}
-                        className="font-medium text-ink-secondary hover:text-ink"
-                      >
-                        Xem chi tiết ({group.count})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openAddModal(group.category, group)}
-                        className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
-                      >
-                        <Plus className="h-3 w-3" />
-                        +1 lần nữa
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-    );
-  };
-
-  const categoryPresets = allPresets.filter((p) => p.category === category);
-
-  return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="cv-card flex flex-wrap items-center justify-between gap-4 p-5">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold-soft text-gold ring-1 ring-gold/30">
-            <Trophy className="h-6 w-6" />
-          </div>
-          <div>
-            <h2 className="font-display text-lg font-bold text-ink">
-              Phòng Truyền Thống — {save.name}
-            </h2>
-            <p className="text-xs text-ink-secondary">
-              Tổng cộng{' '}
-              <span className="font-mono font-bold text-gold">
-                {save.trophies.length}
-              </span>{' '}
-              danh hiệu ({grouped.team.reduce((a, g) => a + g.count, 0)} tập thể
-              • {grouped.individual.reduce((a, g) => a + g.count, 0)} cá nhân).
-              Di chuột hoặc bấm vào cúp để xem từng mùa giải đã đăng quang.
-            </p>
+    totalCount: number
+  ) => (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <span className="cv-kicker">{kicker}</span>
+          <div className="mt-0.5 flex items-baseline gap-2.5">
+            <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-ink">
+              {title}
+            </h3>
+            <span className="cv-num font-mono text-sm font-semibold text-ink-muted">
+              ({totalCount})
+            </span>
           </div>
         </div>
+
         <button
           type="button"
-          onClick={() => openAddModal('team')}
-          className="cv-btn cv-btn-primary text-xs"
+          onClick={() => openAddModal(cat)}
+          className="cv-btn cv-btn-secondary text-xs"
         >
-          <Plus className="h-4 w-4" />
-          Thêm Danh hiệu mới
+          <Plus className="h-3.5 w-3.5 text-accent" />
+          Thêm {cat === 'team' ? 'Danh hiệu Tập thể' : 'Danh hiệu Cá nhân'}
         </button>
       </div>
 
-      {renderTrophyGrid(
+      {groups.length === 0 ? (
+        <EmptyState
+          icon={
+            <span className="font-display text-sm font-bold tracking-wider">
+              {cat === 'team' ? 'CUP' : 'MVP'}
+            </span>
+          }
+          title={
+            cat === 'team'
+              ? 'Chưa có danh hiệu tập thể'
+              : 'Chưa có danh hiệu cá nhân'
+          }
+          description={
+            cat === 'team'
+              ? 'Chọn từ danh mục giải đấu có sẵn logo thật hoặc tự tải lên ảnh PNG riêng. Các danh hiệu trùng tên tự động cộng dồn ×1, ×2...'
+              : "Ghi nhận Ballon d'Or, FIFA The Best, Chiếc giày Vàng, Vua phá lưới hoặc danh hiệu cá nhân tùy chỉnh."
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => openAddModal(cat)}
+              className="cv-btn cv-btn-primary text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Thêm danh hiệu đầu tiên
+            </button>
+          }
+        />
+      ) : (
+        /* Swiss Clean Gallery Grid — inspired by clean partner logo showcase */
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+          {groups.map((group) => (
+            <div
+              key={group.groupKey}
+              className="group relative flex flex-col justify-between rounded-md border border-line bg-surface transition-colors hover:border-line-strong"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedGroupKey(group.groupKey)}
+                className="flex flex-1 flex-col items-center p-5 text-center"
+              >
+                {/* Count badge top-right */}
+                <span className="cv-num absolute right-2.5 top-2.5 rounded-sm border border-line bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink">
+                  ×{group.count}
+                </span>
+
+                {/* Real Competition / Trophy Logo */}
+                <div className="my-2 flex h-24 w-24 items-center justify-center">
+                  <TrophyLogo
+                    presetId={group.presetId}
+                    name={group.name}
+                    imageUrl={group.imageUrl}
+                    size="lg"
+                    className="h-24 w-24 border-transparent"
+                  />
+                </div>
+
+                {/* Minimal Name & Latest Season */}
+                <h4 className="mt-3 line-clamp-2 font-display text-base font-bold uppercase leading-tight tracking-tight text-ink">
+                  {group.name}
+                </h4>
+
+                <p className="mt-1 line-clamp-1 font-mono text-[11px] text-ink-muted">
+                  {group.awards.map((a) => a.seasonLabel).join(' · ')}
+                </p>
+              </button>
+
+              {/* Hover Popover Details */}
+              <div className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-60 -translate-x-1/2 rounded-md border border-line-strong bg-surface p-3 text-left opacity-0 shadow-[var(--cv-shadow-popover)] transition-opacity group-hover:visible group-hover:opacity-100">
+                <div className="mb-1.5 flex items-center justify-between border-b border-line pb-1.5 text-xs font-semibold text-ink">
+                  <span className="truncate">{group.name}</span>
+                  <span className="cv-num font-mono text-accent">
+                    ×{group.count}
+                  </span>
+                </div>
+                <ul className="space-y-1 text-[11px]">
+                  {group.awards.map((aw) => (
+                    <li
+                      key={aw.id}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span className="font-mono text-ink-muted">
+                        {aw.seasonLabel}
+                      </span>
+                      <span className="truncate font-medium text-ink">
+                        {aw.club}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Minimal Bottom Bar */}
+              <div className="flex items-center justify-between border-t border-line px-3 py-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroupKey(group.groupKey)}
+                  className="text-ink-secondary hover:text-ink"
+                >
+                  Chi tiết
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAddModal(group.category, group)}
+                  className="font-mono font-semibold text-accent hover:underline"
+                >
+                  +1
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+
+  const filteredPresets = useMemo(() => {
+    const q = presetQuery.trim().toLowerCase();
+    return allPresets.filter((p) => {
+      if (p.category !== category) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.shortName?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [allPresets, category, presetQuery]);
+
+  return (
+    <div className="space-y-8">
+      {/* Swiss Editorial Trophy Cabinet Header */}
+      <section className="cv-card grid grid-cols-1 divide-y divide-line sm:grid-cols-12 sm:divide-x sm:divide-y-0">
+        <div className="flex flex-col justify-between gap-2 p-6 sm:col-span-8">
+          <span className="cv-kicker">/ HONOURS & SILVERWARE · {save.gameVersion}</span>
+          <h2 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">
+            Phòng Truyền Thống
+          </h2>
+          <p className="text-xs text-ink-secondary">
+            Logo giải đấu chính thức lưu cục bộ. Di chuột hoặc bấm vào từng danh hiệu để xem lịch sử mùa giải và CLB vô địch.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 bg-canvas/40 p-6 sm:col-span-4 sm:flex-col sm:items-end">
+          <div className="text-left sm:text-right">
+            <div className="cv-kicker">TỔNG DANH HIỆU</div>
+            <div className="cv-num mt-1 font-display text-5xl font-extrabold leading-none text-ink">
+              {save.trophies.length}
+            </div>
+            <div className="cv-num mt-1 font-mono text-[11px] text-ink-muted">
+              {teamTotal} TẬP THỂ · {individualTotal} CÁ NHÂN
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => openAddModal('team')}
+            className="cv-btn cv-btn-primary text-xs"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Thêm danh hiệu
+          </button>
+        </div>
+      </section>
+
+      {renderGallerySection(
         grouped.team,
         'team',
+        '/ 01 · TEAM HONOURS',
         'Danh hiệu Tập thể',
-        'Cúp Châu lục, VĐQG, Cúp Quốc gia và ĐTQG — tự động gom nhóm theo tên cúp'
+        teamTotal
       )}
 
-      {renderTrophyGrid(
+      {renderGallerySection(
         grouped.individual,
         'individual',
+        '/ 02 · INDIVIDUAL AWARDS',
         'Danh hiệu Cá nhân',
-        "Ballon d'Or, Vua phá lưới, Chiếc giày Vàng, Cầu thủ / HLV xuất sắc nhất mùa..."
+        individualTotal
       )}
 
       {/* Group Detail Modal */}
@@ -504,10 +399,10 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         onClose={() => setSelectedGroupKey(null)}
         title={
           selectedGroup
-            ? `${selectedGroup.name} (x${selectedGroup.count})`
+            ? `${selectedGroup.name} (×${selectedGroup.count})`
             : ''
         }
-        subtitle="Danh sách chi tiết từng mùa giải và CLB đã đoạt danh hiệu này."
+        subtitle="Chi tiết từng lần đăng quang theo mùa giải và CLB."
         footer={
           selectedGroup && (
             <>
@@ -535,58 +430,82 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         }
       >
         {selectedGroup && (
-          <div className="space-y-2.5">
-            {selectedGroup.awards.map((award) => (
-              <div
-                key={award.id}
-                className="flex items-start justify-between gap-3 rounded-lg border border-line bg-input/70 p-3.5"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="gold" className="font-mono">
-                      {award.seasonLabel}
-                    </Badge>
-                    <span className="text-sm font-semibold text-ink">
-                      {award.club}
-                    </span>
-                  </div>
-                  {award.notes && (
-                    <p className="mt-1.5 text-xs text-ink-secondary">
-                      {award.notes}
-                    </p>
-                  )}
+          <div className="space-y-4">
+            <div className="flex items-center gap-4 border-b border-line pb-4">
+              <TrophyLogo
+                presetId={selectedGroup.presetId}
+                name={selectedGroup.name}
+                imageUrl={selectedGroup.imageUrl}
+                size="lg"
+              />
+              <div>
+                <div className="cv-kicker">
+                  {selectedGroup.category === 'team'
+                    ? 'DANH HIỆU TẬP THỂ'
+                    : 'DANH HIỆU CÁ NHÂN'}
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedGroupKey(null);
-                      openEditAward(award);
-                    }}
-                    className="rounded p-1.5 text-ink-muted hover:bg-hover hover:text-ink"
-                    title="Sửa"
-                  >
-                    <Edit2 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Xóa danh hiệu "${award.name}" mùa ${award.seasonLabel}?`
-                        )
-                      ) {
-                        deleteTrophyAward(save.id, award.id);
-                      }
-                    }}
-                    className="rounded p-1.5 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                    title="Xóa"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                <div className="font-display text-2xl font-bold uppercase text-ink">
+                  {selectedGroup.name}
+                </div>
+                <div className="cv-num font-mono text-xs text-accent">
+                  Đã giành được ×{selectedGroup.count} lần
                 </div>
               </div>
-            ))}
+            </div>
+
+            <div className="divide-y divide-line rounded-md border border-line">
+              {selectedGroup.awards.map((award) => (
+                <div
+                  key={award.id}
+                  className="flex items-start justify-between gap-3 px-4 py-3"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="neutral" className="font-mono">
+                        {award.seasonLabel}
+                      </Badge>
+                      <span className="text-sm font-semibold text-ink">
+                        {award.club}
+                      </span>
+                    </div>
+                    {award.notes && (
+                      <p className="mt-1 text-xs text-ink-secondary">
+                        {award.notes}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedGroupKey(null);
+                        openEditAward(award);
+                      }}
+                      className="rounded p-1.5 text-ink-muted hover:bg-hover hover:text-ink"
+                      title="Sửa"
+                    >
+                      <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Xóa danh hiệu "${award.name}" mùa ${award.seasonLabel}?`
+                          )
+                        ) {
+                          deleteTrophyAward(save.id, award.id);
+                        }
+                      }}
+                      className="rounded p-1.5 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                      title="Xóa"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </Modal>
@@ -600,7 +519,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
             ? 'Chỉnh sửa Danh hiệu'
             : 'Thêm Danh hiệu vào Phòng Truyền Thống'
         }
-        subtitle="Chọn từ kho danh hiệu bóng đá phổ biến hoặc tự tạo cúp tùy chỉnh kèm ảnh PNG/URL."
+        subtitle="Chọn từ danh mục giải đấu có logo thật hoặc dán URL / tải lên ảnh PNG riêng."
         maxWidthClass="max-w-2xl"
         footer={
           <>
@@ -616,16 +535,15 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
               form="trophy-form"
               className="cv-btn cv-btn-primary"
             >
-              {editingAwardId ? 'Cập nhật danh hiệu' : 'Lưu vào Phòng Truyền Thống'}
+              {editingAwardId ? 'Cập nhật' : 'Lưu vào Tủ cúp'}
             </button>
           </>
         }
       >
         <form id="trophy-form" onSubmit={handleSubmit} className="space-y-4">
-          {/* Category + Source Tabs */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
+              <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 Khu vực danh hiệu
               </label>
               <div className="grid grid-cols-2 gap-1.5">
@@ -645,10 +563,10 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                       );
                       if (first) setSelectedPresetId(first.id);
                     }}
-                    className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`rounded-sm border px-3 py-2 text-xs font-semibold transition-colors ${
                       category === tab.id
-                        ? 'border-gold bg-gold-soft text-gold'
-                        : 'border-line bg-input text-ink-secondary hover:text-ink'
+                        ? 'border-ink bg-ink text-surface'
+                        : 'border-line bg-surface text-ink-secondary hover:text-ink'
                     }`}
                   >
                     {tab.label}
@@ -658,156 +576,110 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
-                Nguồn danh hiệu
+              <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                Nguồn logo & tên
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSourceMode('preset')}
-                  className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`rounded-sm border px-3 py-2 text-xs font-semibold transition-colors ${
                     sourceMode === 'preset'
-                      ? 'border-accent bg-accent-soft text-accent'
-                      : 'border-line bg-input text-ink-secondary hover:text-ink'
+                      ? 'border-accent bg-accent text-accent-contrast'
+                      : 'border-line bg-surface text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  Kho có sẵn
+                  Danh mục có sẵn
                 </button>
                 <button
                   type="button"
                   onClick={() => setSourceMode('custom')}
-                  className={`inline-flex items-center justify-center gap-1 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                  className={`rounded-sm border px-3 py-2 text-xs font-semibold transition-colors ${
                     sourceMode === 'custom'
-                      ? 'border-accent bg-accent-soft text-accent'
-                      : 'border-line bg-input text-ink-secondary hover:text-ink'
+                      ? 'border-accent bg-accent text-accent-contrast'
+                      : 'border-line bg-surface text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Tùy chỉnh
+                  Tự nhập / Upload PNG
                 </button>
               </div>
             </div>
           </div>
 
           {sourceMode === 'preset' ? (
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
-                Chọn danh hiệu ({categoryPresets.length} mẫu)
-              </label>
-              <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-line bg-input/60 p-2 sm:grid-cols-2">
-                {categoryPresets.map((preset) => {
-                  const Icon = TROPHY_ICONS[preset.icon] ?? Trophy;
-                  const style =
-                    ACCENT_STYLES[preset.accent] ?? ACCENT_STYLES.gold;
+            <div className="space-y-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                <input
+                  type="text"
+                  className="cv-input py-1.5 pl-8 text-xs"
+                  value={presetQuery}
+                  onChange={(e) => setPresetQuery(e.target.value)}
+                  placeholder="Tìm giải đấu: Europa League, Super Cup, Champions League, Serie A..."
+                />
+              </div>
+
+              <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto rounded-sm border border-line bg-canvas p-2 sm:grid-cols-2">
+                {filteredPresets.map((preset) => {
                   const active = selectedPresetId === preset.id;
                   return (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => setSelectedPresetId(preset.id)}
-                      className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${
+                      className={`flex items-center gap-2.5 rounded-sm border px-2.5 py-2 text-left text-xs transition-colors ${
                         active
                           ? 'border-accent bg-accent-soft text-ink font-semibold'
-                          : 'border-transparent bg-surface/60 text-ink-secondary hover:border-line hover:text-ink'
+                          : 'border-transparent bg-surface text-ink-secondary hover:border-line hover:text-ink'
                       }`}
                     >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${style.bg} ${style.text}`}
-                      >
-                        {preset.imageUrl ? (
-                          <img
-                            src={preset.imageUrl}
-                            alt=""
-                            className="h-5 w-5 object-contain"
-                          />
-                        ) : (
-                          <Icon className="h-4 w-4" />
-                        )}
-                      </span>
+                      <TrophyLogo
+                        presetId={preset.id}
+                        name={preset.name}
+                        imageUrl={preset.imageUrl}
+                        size="sm"
+                      />
                       <span className="truncate">{preset.name}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-3">
-                <ImageUploadField
-                  label="Ảnh PNG/URL cúp tùy chọn (để trống nếu dùng icon mặc định)"
-                  value={customImageUrl}
-                  onChange={setCustomImageUrl}
-                  maxDimension={240}
-                />
-              </div>
+
+              <ImageUploadField
+                label="Hoặc thay bằng ảnh PNG/URL tùy chọn (để trống nếu dùng logo chuẩn)"
+                value={customImageUrl}
+                onChange={setCustomImageUrl}
+                maxDimension={256}
+              />
             </div>
           ) : (
-            <div className="space-y-3.5 rounded-lg border border-line bg-input/50 p-3.5">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                  Tên danh hiệu tùy chỉnh *
-                </label>
-                <input
-                  type="text"
-                  required
-                  className="cv-input"
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  placeholder="VD: Coppa Italia, Scudetto, Cầu thủ xuất sắc nhất tháng..."
+            <div className="space-y-3.5 rounded-sm border border-line bg-canvas/60 p-4">
+              <div className="flex items-center gap-3">
+                <TrophyLogo
+                  name={customName || 'NEW'}
+                  imageUrl={customImageUrl}
+                  size="md"
                 />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
+                <div className="flex-1">
                   <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                    Biểu tượng (Icon)
+                    Tên danh hiệu tùy chỉnh *
                   </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(Object.keys(TROPHY_ICONS) as TrophyIconKey[]).map(
-                      (key) => {
-                        const Icon = TROPHY_ICONS[key];
-                        const active = customIcon === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setCustomIcon(key)}
-                            className={`rounded-md border p-2 transition-colors ${
-                              active
-                                ? 'border-accent bg-accent-soft text-accent'
-                                : 'border-line bg-surface text-ink-secondary hover:text-ink'
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" />
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-ink-secondary">
-                    Màu sắc nhấn
-                  </label>
-                  <select
+                  <input
+                    type="text"
+                    required
                     className="cv-input"
-                    value={customAccent}
-                    onChange={(e) =>
-                      setCustomAccent(e.target.value as TrophyAccent)
-                    }
-                  >
-                    {ACCENT_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder="VD: V.League 1, Carabao Cup, Supercoppa Italiana..."
+                  />
                 </div>
               </div>
 
               <ImageUploadField
-                label="Hoặc gắn ảnh PNG/URL riêng cho cúp"
+                label="Logo giải đấu (dán URL PNG/SVG hoặc upload file PNG)"
                 value={customImageUrl}
                 onChange={setCustomImageUrl}
-                maxDimension={240}
+                maxDimension={256}
               />
 
               {!editingAwardId && (
@@ -818,13 +690,12 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                     onChange={(e) => setSaveAsPreset(e.target.checked)}
                     className="accent-[var(--cv-accent)]"
                   />
-                  Lưu vào bộ mẫu cá nhân để dùng lại cho các mùa / save sau
+                  Lưu vào danh mục riêng để chọn lại nhanh ở các mùa / save sau
                 </label>
               )}
             </div>
           )}
 
-          {/* Award Instance Fields */}
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-ink-secondary">

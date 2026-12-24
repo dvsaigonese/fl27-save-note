@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
-  Briefcase,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -11,11 +10,7 @@ import {
   FolderArchive,
   Plus,
   Search,
-  Shield,
-  Sparkles,
   Trash2,
-  Trophy,
-  User,
   X,
 } from 'lucide-react';
 import { useAllGameVersions, useCareerStore } from '../../store';
@@ -30,19 +25,16 @@ interface SidebarProps {
   onOpenSync: () => void;
 }
 
-const MODE_META: Record<
-  GameMode,
-  { label: string; icon: typeof User; tone: 'accent' | 'info' | 'purple' }
-> = {
-  BAL: { label: 'BAL', icon: User, tone: 'accent' },
-  MANAGER: { label: 'Manager', icon: Briefcase, tone: 'info' },
-  CUSTOM: { label: 'Custom', icon: Sparkles, tone: 'purple' },
+const MODE_LABEL: Record<GameMode, string> = {
+  BAL: 'BAL',
+  MANAGER: 'MANAGER',
+  CUSTOM: 'CUSTOM',
 };
 
 const STATUS_DOT: Record<SaveStatus, { label: string; dotClass: string }> = {
   active: { label: 'Đang chơi', dotClass: 'bg-accent' },
   paused: { label: 'Tạm dừng', dotClass: 'bg-gold' },
-  completed: { label: 'Hoàn thành', dotClass: 'bg-info' },
+  completed: { label: 'Hoàn thành', dotClass: 'bg-ink-muted' },
 };
 
 export function Sidebar({
@@ -95,17 +87,15 @@ export function Sidebar({
 
   const renderSaveRow = (save: CareerSave) => {
     const isActive = save.id === activeSaveId;
-    const modeInfo = MODE_META[save.mode];
     const statusInfo = STATUS_DOT[save.status];
-    const ModeIcon = modeInfo.icon;
 
     return (
       <div
         key={save.id}
-        className={`group relative rounded-lg border transition-all ${
+        className={`group relative border-l-2 transition-colors ${
           isActive
-            ? 'border-accent/50 bg-elevated shadow-sm'
-            : 'border-transparent bg-transparent hover:border-line hover:bg-elevated/60'
+            ? 'border-l-accent bg-elevated/80'
+            : 'border-l-transparent hover:bg-hover/70'
         }`}
       >
         <button
@@ -114,46 +104,47 @@ export function Sidebar({
             setActiveSave(save.id);
             onCloseMobile();
           }}
-          className="flex w-full flex-col gap-1.5 p-2.5 text-left"
+          className="flex w-full flex-col gap-1.5 px-3 py-2.5 text-left"
         >
-          <div className="flex items-start justify-between gap-2 pr-1">
-            <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span
-                className={`h-2 w-2 shrink-0 rounded-full ${statusInfo.dotClass}`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusInfo.dotClass}`}
                 title={statusInfo.label}
               />
-              <span className="truncate text-sm font-semibold text-ink">
+              <span className="truncate text-[13px] font-semibold text-ink">
                 {save.name}
               </span>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone="neutral" className="px-2 py-0 text-[10px] font-mono">
-              {save.gameVersion}
-            </Badge>
-            <Badge tone={modeInfo.tone} className="px-2 py-0 text-[10px]">
-              <ModeIcon className="h-2.5 w-2.5" />
-              {modeInfo.label}
-            </Badge>
             {save.trophies.length > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-gold">
-                <Trophy className="h-3 w-3" />
-                {save.trophies.length}
+              <span className="cv-num shrink-0 font-mono text-[11px] font-medium text-ink-secondary">
+                {save.trophies.length} cúp
               </span>
             )}
           </div>
 
-          {save.currentSeasonLabel && (
-            <p className="truncate text-[11px] text-ink-muted">
-              {save.currentSeasonLabel}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5 pl-3.5">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+              {save.gameVersion}
+            </span>
+            <span className="text-ink-muted">·</span>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
+              {MODE_LABEL[save.mode]}
+            </span>
+            {save.currentSeasonLabel && (
+              <>
+                <span className="text-ink-muted">·</span>
+                <span className="truncate text-[11px] text-ink-muted">
+                  {save.currentSeasonLabel}
+                </span>
+              </>
+            )}
+          </div>
         </button>
 
-        {/* Quick actions on hover / active */}
+        {/* Subtle inline actions */}
         <div
-          className={`flex items-center justify-end gap-0.5 border-t border-line/60 px-2 py-1 ${
+          className={`flex items-center justify-end gap-0.5 px-2.5 pb-1.5 ${
             isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           } transition-opacity`}
         >
@@ -161,28 +152,28 @@ export function Sidebar({
             type="button"
             onClick={() => onEditSave(save)}
             title="Sửa thông tin save"
-            className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+            className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
           >
-            <Edit2 className="h-3.5 w-3.5" />
+            <Edit2 className="h-3 w-3" />
           </button>
           <button
             type="button"
             onClick={() => duplicateSave(save.id)}
             title="Nhân bản save"
-            className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+            className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
           >
-            <Copy className="h-3.5 w-3.5" />
+            <Copy className="h-3 w-3" />
           </button>
           <button
             type="button"
             onClick={() => toggleArchiveSave(save.id)}
             title={save.archived ? 'Bỏ lưu trữ' : 'Lưu trữ (Archive)'}
-            className="rounded p-1 text-ink-muted hover:bg-hover hover:text-gold"
+            className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
           >
             {save.archived ? (
-              <ArchiveRestore className="h-3.5 w-3.5" />
+              <ArchiveRestore className="h-3 w-3" />
             ) : (
-              <Archive className="h-3.5 w-3.5" />
+              <Archive className="h-3 w-3" />
             )}
           </button>
           <button
@@ -191,7 +182,7 @@ export function Sidebar({
             title="Xóa save"
             className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-3 w-3" />
           </button>
         </div>
       </div>
@@ -199,21 +190,19 @@ export function Sidebar({
   };
 
   const sidebarBody = (
-    <aside className="flex h-full w-72 flex-col border-r border-line bg-sidebar">
-      {/* Brand */}
+    <aside className="flex h-full w-68 flex-col border-r border-line bg-sidebar">
+      {/* Swiss Masthead */}
       <div className="flex items-center justify-between border-b border-line px-4 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent ring-1 ring-accent/30">
-            <Shield className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="font-display text-base font-bold tracking-tight text-ink">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2.5 w-2.5 bg-accent" />
+            <h1 className="font-display text-xl font-extrabold uppercase tracking-wider text-ink leading-none">
               Career Vault
             </h1>
-            <p className="text-[11px] text-ink-muted">
-              Multi-Save Football Archive
-            </p>
           </div>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-ink-muted">
+            Football Career Archive
+          </p>
         </div>
         <button
           type="button"
@@ -226,7 +215,7 @@ export function Sidebar({
       </div>
 
       {/* Create & Filter Controls */}
-      <div className="space-y-2.5 border-b border-line p-3">
+      <div className="space-y-2.5 border-b border-line p-3.5">
         <button
           type="button"
           onClick={() => {
@@ -235,8 +224,8 @@ export function Sidebar({
           }}
           className="cv-btn cv-btn-primary w-full justify-center"
         >
-          <Plus className="h-4 w-4" />
-          Tạo Save Mới
+          <Plus className="h-3.5 w-3.5" />
+          Tạo Save mới
         </button>
 
         <div className="relative">
@@ -245,8 +234,8 @@ export function Sidebar({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm save, CLB, phiên bản..."
-            className="cv-input pl-8 py-1.5 text-xs"
+            placeholder="Tìm save, CLB..."
+            className="cv-input py-1.5 pl-8 text-xs"
           />
         </div>
 
@@ -254,13 +243,13 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => setVersionFilter('ALL')}
-            className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+            className={`shrink-0 rounded-sm px-2 py-0.5 font-mono text-[10px] font-medium transition-colors ${
               versionFilter === 'ALL'
-                ? 'bg-elevated text-ink ring-1 ring-line-strong'
+                ? 'bg-ink text-surface'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
-            Tất cả ({saves.length})
+            ALL ({saves.length})
           </button>
           {allVersions.map((ver) => {
             const count = saves.filter((s) => s.gameVersion === ver).length;
@@ -270,9 +259,9 @@ export function Sidebar({
                 key={ver}
                 type="button"
                 onClick={() => setVersionFilter(ver)}
-                className={`shrink-0 rounded-md px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+                className={`shrink-0 rounded-sm px-2 py-0.5 font-mono text-[10px] font-medium transition-colors ${
                   versionFilter === ver
-                    ? 'bg-accent-soft text-accent ring-1 ring-accent/35'
+                    ? 'bg-accent text-accent-contrast'
                     : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -284,30 +273,31 @@ export function Sidebar({
       </div>
 
       {/* Save List */}
-      <div className="flex-1 space-y-2 overflow-y-auto p-3">
-        <div className="flex items-center justify-between px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-          <span>Saves ({activeSaves.length})</span>
+      <div className="flex-1 overflow-y-auto py-2">
+        <div className="flex items-center justify-between px-4 py-1.5">
+          <span className="cv-kicker">/ SAVES ({activeSaves.length})</span>
         </div>
 
         {activeSaves.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-ink-muted">
-            Không có save phù hợp bộ lọc.
+          <p className="mx-3.5 rounded-sm border border-dashed border-line px-3 py-4 text-center text-xs text-ink-muted">
+            Không có save phù hợp.
           </p>
         ) : (
-          <div className="space-y-1.5">{activeSaves.map(renderSaveRow)}</div>
+          <div className="divide-y divide-line/60">
+            {activeSaves.map(renderSaveRow)}
+          </div>
         )}
 
-        {/* Archived Section */}
         {archivedSaves.length > 0 && (
-          <div className="pt-2">
+          <div className="mt-3 border-t border-line pt-2">
             <button
               type="button"
               onClick={() => setShowArchived((v) => !v)}
-              className="flex w-full items-center justify-between rounded-md px-1.5 py-1.5 text-xs font-medium text-ink-secondary hover:bg-elevated/60 hover:text-ink"
+              className="flex w-full items-center justify-between px-4 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink"
             >
-              <span className="flex items-center gap-1.5">
-                <FolderArchive className="h-3.5 w-3.5 text-gold" />
-                Đã lưu trữ ({archivedSaves.length})
+              <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider">
+                <FolderArchive className="h-3.5 w-3.5 text-ink-muted" />
+                Lưu trữ ({archivedSaves.length})
               </span>
               {showArchived ? (
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -317,7 +307,7 @@ export function Sidebar({
             </button>
 
             {showArchived && (
-              <div className="mt-1.5 space-y-1.5 opacity-85">
+              <div className="divide-y divide-line/60 opacity-80">
                 {archivedSaves.map(renderSaveRow)}
               </div>
             )}
@@ -326,7 +316,7 @@ export function Sidebar({
       </div>
 
       {/* Footer Sync */}
-      <div className="border-t border-line p-3">
+      <div className="border-t border-line p-3.5">
         <button
           type="button"
           onClick={() => {
@@ -336,24 +326,24 @@ export function Sidebar({
           className="cv-btn cv-btn-secondary w-full justify-center text-xs"
         >
           <Database className="h-3.5 w-3.5 text-accent" />
-          Backup & Đồng bộ JSON
+          Export / Import JSON
         </button>
-        <p className="mt-2 text-center text-[10px] text-ink-muted">
-          Tự động lưu vào trình duyệt (localStorage)
-        </p>
+        <div className="mt-2 flex items-center justify-between text-[10px] font-mono text-ink-muted">
+          <span>AUTO-SAVE</span>
+          <Badge tone="neutral" className="px-1.5 py-0 text-[9px]">
+            LOCALSTORAGE
+          </Badge>
+        </div>
       </div>
     </aside>
   );
 
   return (
     <>
-      {/* Desktop persistent sidebar */}
       <div className="hidden h-full shrink-0 lg:block">{sidebarBody}</div>
-
-      {/* Mobile slide-over drawer */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 flex bg-black/65 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 flex bg-black/50 lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) onCloseMobile();
           }}

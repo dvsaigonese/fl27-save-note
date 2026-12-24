@@ -31,10 +31,10 @@ interface NotesVaultProps {
 type NotesScope = 'save' | 'game';
 
 const TAG_META: Record<NoteTag, { label: string; tone: BadgeTone }> = {
-  story: { label: 'Nhật ký cốt truyện', tone: 'info' },
-  transfer: { label: 'Chuyển nhượng', tone: 'purple' },
+  story: { label: 'Nhật ký cốt truyện', tone: 'neutral' },
+  transfer: { label: 'Chuyển nhượng', tone: 'neutral' },
   checklist: { label: 'Checklist mùa', tone: 'accent' },
-  tactics: { label: 'Chiến thuật', tone: 'silver' },
+  tactics: { label: 'Chiến thuật', tone: 'neutral' },
   mods: { label: 'Mod / Sider / Patch', tone: 'gold' },
   upgrade: { label: 'Kế hoạch nâng cấp', tone: 'accent' },
   general: { label: 'Ghi chú chung', tone: 'neutral' },
@@ -63,7 +63,6 @@ export function NotesVault({ save }: NotesVaultProps) {
     save.notes[0]?.id ?? null
   );
 
-  // Keep game version filter aligned when switching save
   useEffect(() => {
     setGameVersionFilter(save.gameVersion || 'ALL');
   }, [save.id, save.gameVersion]);
@@ -93,7 +92,6 @@ export function NotesVault({ save }: NotesVaultProps) {
     });
   }, [scope, save.notes, gameNotes, gameVersionFilter, search]);
 
-  // Auto-select first note if current selection doesn't exist in scope
   useEffect(() => {
     if (!currentList.some((n) => n.id === selectedId)) {
       setSelectedId(currentList[0]?.id ?? null);
@@ -157,30 +155,36 @@ export function NotesVault({ save }: NotesVaultProps) {
 
   return (
     <div className="space-y-4">
-      {/* Scope Switcher Bar */}
-      <div className="cv-card flex flex-wrap items-center justify-between gap-3 p-4">
+      {/* Header & Scope Bar */}
+      <div className="cv-card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setScope('save')}
-            className={`cv-btn text-xs ${
-              scope === 'save' ? 'cv-btn-primary' : 'cv-btn-secondary'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            Ghi chú của Save này ({save.notes.length})
-          </button>
+          <div className="flex items-center rounded-sm border border-line bg-canvas p-0.5">
+            <button
+              type="button"
+              onClick={() => setScope('save')}
+              className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
+                scope === 'save'
+                  ? 'bg-ink text-surface'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Ghi chú Save ({save.notes.length})
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setScope('game')}
-            className={`cv-btn text-xs ${
-              scope === 'game' ? 'cv-btn-primary' : 'cv-btn-secondary'
-            }`}
-          >
-            <Gamepad2 className="h-3.5 w-3.5" />
-            Kho Ghi chú Phiên bản Game ({gameNotes.length})
-          </button>
+            <button
+              type="button"
+              onClick={() => setScope('game')}
+              className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
+                scope === 'game'
+                  ? 'bg-ink text-surface'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <Gamepad2 className="h-3.5 w-3.5" />
+              Kho Cấu hình Game ({gameNotes.length})
+            </button>
+          </div>
         </div>
 
         <button
@@ -195,19 +199,17 @@ export function NotesVault({ save }: NotesVaultProps) {
         </button>
       </div>
 
-      {/* Global Game Version Filter Pills */}
+      {/* Global Game Version Filter Chips */}
       {scope === 'game' && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface/60 px-4 py-2.5">
-          <span className="mr-1 text-xs font-medium text-ink-secondary">
-            Phiên bản Game:
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface px-4 py-2.5">
+          <span className="cv-kicker mr-1">PHIÊN BẢN:</span>
           <button
             type="button"
             onClick={() => setGameVersionFilter('ALL')}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-sm border px-2.5 py-1 font-mono text-xs font-medium ${
               gameVersionFilter === 'ALL'
-                ? 'bg-accent text-accent-contrast'
-                : 'bg-elevated text-ink-secondary hover:text-ink'
+                ? 'border-ink bg-ink text-surface'
+                : 'border-line bg-canvas text-ink-secondary hover:text-ink'
             }`}
           >
             Tất cả ({gameNotes.length})
@@ -219,10 +221,10 @@ export function NotesVault({ save }: NotesVaultProps) {
                 key={ver}
                 type="button"
                 onClick={() => setGameVersionFilter(ver)}
-                className={`rounded-full px-3 py-1 font-mono text-xs font-medium transition-colors ${
+                className={`rounded-sm border px-2.5 py-1 font-mono text-xs font-medium ${
                   gameVersionFilter === ver
-                    ? 'bg-accent text-accent-contrast'
-                    : 'bg-elevated text-ink-secondary hover:text-ink'
+                    ? 'border-accent bg-accent text-accent-contrast'
+                    : 'border-line bg-canvas text-ink-secondary hover:text-ink'
                 }`}
               >
                 {ver} ({count})
@@ -234,7 +236,6 @@ export function NotesVault({ save }: NotesVaultProps) {
 
       {/* Main Split View */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left Note List */}
         <div className="cv-card flex flex-col overflow-hidden lg:col-span-4 xl:col-span-3">
           <div className="border-b border-line p-3">
             <div className="relative">
@@ -244,15 +245,15 @@ export function NotesVault({ save }: NotesVaultProps) {
                 className="cv-input py-1.5 pl-8 text-xs"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm kiếm ghi chú..."
+                placeholder="Tìm ghi chú..."
               />
             </div>
           </div>
 
-          <div className="max-h-[540px] flex-1 space-y-1.5 overflow-y-auto p-2.5">
+          <div className="max-h-[540px] flex-1 divide-y divide-line overflow-y-auto">
             {currentList.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line px-3 py-6 text-center text-xs text-ink-muted">
-                Chưa có ghi chú nào ở mục này.
+              <p className="px-4 py-8 text-center text-xs text-ink-muted">
+                Chưa có ghi chú nào.
               </p>
             ) : (
               currentList.map((note) => {
@@ -267,10 +268,10 @@ export function NotesVault({ save }: NotesVaultProps) {
                     key={note.id}
                     type="button"
                     onClick={() => setSelectedId(note.id)}
-                    className={`flex w-full flex-col gap-1.5 rounded-lg border p-3 text-left transition-colors ${
+                    className={`flex w-full flex-col gap-1.5 border-l-2 px-3.5 py-3 text-left transition-colors ${
                       isSelected
-                        ? 'border-accent/50 bg-elevated'
-                        : 'border-transparent hover:border-line hover:bg-elevated/50'
+                        ? 'border-l-accent bg-elevated/70'
+                        : 'border-l-transparent hover:bg-hover/60'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-1.5">
@@ -278,7 +279,7 @@ export function NotesVault({ save }: NotesVaultProps) {
                         {note.title || 'Chưa đặt tiêu đề'}
                       </span>
                       {note.pinned && (
-                        <Pin className="mt-0.5 h-3 w-3 shrink-0 text-gold" />
+                        <Pin className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
@@ -308,7 +309,6 @@ export function NotesVault({ save }: NotesVaultProps) {
           </div>
         </div>
 
-        {/* Right Markdown Editor */}
         <div className="cv-card flex flex-col overflow-hidden p-4 lg:col-span-8 xl:col-span-9">
           {!activeNote ? (
             <EmptyState
@@ -336,14 +336,13 @@ export function NotesVault({ save }: NotesVaultProps) {
             />
           ) : (
             <div className="space-y-3.5">
-              {/* Note Metadata Toolbar */}
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <input
                   type="text"
                   value={activeNote.title}
                   onChange={(e) => updateActiveNote({ title: e.target.value })}
                   placeholder="Tiêu đề ghi chú..."
-                  className="cv-input font-display text-base font-bold"
+                  className="cv-input font-display text-lg font-bold uppercase tracking-tight"
                 />
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -381,7 +380,7 @@ export function NotesVault({ save }: NotesVaultProps) {
                     }
                     className={`cv-btn py-1.5 text-xs ${
                       activeNote.pinned
-                        ? 'border border-gold/40 bg-gold-soft text-gold'
+                        ? 'border border-[var(--cv-accent-border)] bg-accent-soft text-accent'
                         : 'cv-btn-secondary'
                     }`}
                     title={activeNote.pinned ? 'Bỏ ghim' : 'Ghim lên đầu'}
@@ -415,8 +414,7 @@ export function NotesVault({ save }: NotesVaultProps) {
                   Hỗ trợ GitHub Flavored Markdown (bảng, code, checklist{' '}
                   <code className="font-mono">- [ ]</code>). Tự động lưu tức thì.
                 </span>
-                <span className="font-mono">
-                  Cập nhật:{' '}
+                <span className="cv-num font-mono">
                   {new Date(activeNote.updatedAt).toLocaleString('vi-VN')}
                 </span>
               </div>

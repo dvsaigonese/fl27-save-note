@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import {
-  Edit3,
-  Footprints,
-  Globe,
-  Ruler,
-  Shirt,
-  Shield,
-} from 'lucide-react';
+import { Edit3 } from 'lucide-react';
 import { useCareerStore } from '../../store';
-import type { CareerSave, PlayerProfile, PreferredFoot } from '../../types';
+import type {
+  BalCareerSummary,
+  CareerSave,
+  PlayerProfile,
+  PreferredFoot,
+} from '../../types';
 import { Badge } from '../common/Badge';
 import { ImageUploadField } from '../common/ImageUploadField';
 import { Modal } from '../common/Modal';
+import { TrophyLogo } from '../common/TrophyLogo';
 
 interface PlayerProfileCardProps {
   save: CareerSave;
+  summary: BalCareerSummary;
+  onGoToTrophies?: () => void;
 }
 
 const FOOT_LABELS: Record<PreferredFoot, string> = {
@@ -23,7 +24,11 @@ const FOOT_LABELS: Record<PreferredFoot, string> = {
   Both: 'Hai chân',
 };
 
-export function PlayerProfileCard({ save }: PlayerProfileCardProps) {
+export function PlayerProfileCard({
+  save,
+  summary,
+  onGoToTrophies,
+}: PlayerProfileCardProps) {
   const updatePlayerProfile = useCareerStore((s) => s.updatePlayerProfile);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<PlayerProfile>(save.playerProfile);
@@ -50,89 +55,78 @@ export function PlayerProfileCard({ save }: PlayerProfileCardProps) {
 
   return (
     <>
-      <section className="cv-card overflow-hidden p-5">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            {/* Avatar / Jersey Badge */}
-            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-line-strong bg-elevated">
-              {profile.avatar ? (
-                <img
-                  src={profile.avatar}
-                  alt={profile.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-elevated to-sidebar">
-                  <span className="font-display text-3xl font-bold text-accent">
-                    #{profile.shirtNumber}
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-                    {profile.position}
-                  </span>
+      {/* Swiss Editorial Hero Grid */}
+      <section className="cv-card overflow-hidden">
+        {/* Upper Split Grid: Identity Left | Giant OVR Right */}
+        <div className="grid grid-cols-1 divide-y divide-line md:grid-cols-12 md:divide-x md:divide-y-0">
+          {/* Left Identity Cell */}
+          <div className="flex flex-col justify-between gap-5 p-6 md:col-span-8 lg:col-span-9">
+            <div className="flex items-center justify-between gap-2">
+              <span className="cv-kicker">
+                / PLAYER DOSSIER · {save.gameVersion}
+                {save.currentSeasonLabel ? ` · ${save.currentSeasonLabel}` : ''}
+              </span>
+              <Badge tone="accent" className="font-mono font-semibold">
+                {profile.position}
+                {profile.secondaryPositions
+                  ? ` / ${profile.secondaryPositions}`
+                  : ''}
+              </Badge>
+            </div>
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              {profile.avatar && (
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-sm border border-line bg-elevated">
+                  <img
+                    src={profile.avatar}
+                    alt={profile.name}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               )}
-            </div>
 
-            {/* Identity & Attributes */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-xl font-bold text-ink sm:text-2xl">
+              <div className="min-w-0 space-y-2">
+                <h2 className="font-display text-4xl font-extrabold uppercase leading-[0.95] tracking-tight text-ink sm:text-5xl">
                   {profile.name}
-                </h3>
-                <Badge tone="accent" className="font-mono font-bold">
-                  {profile.position}
-                </Badge>
-                {profile.secondaryPositions && (
-                  <Badge tone="neutral" className="font-mono text-[11px]">
-                    {profile.secondaryPositions}
-                  </Badge>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-secondary">
-                <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                  <Shield className="h-3.5 w-3.5 text-accent" />
-                  {profile.currentClub || 'Chưa cập nhật CLB'}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Shirt className="h-3.5 w-3.5 text-ink-muted" />
-                  Số áo #{profile.shirtNumber}
-                </span>
-                {profile.nationality && (
-                  <span className="inline-flex items-center gap-1">
-                    <Globe className="h-3.5 w-3.5 text-ink-muted" />
-                    {profile.nationality}
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
+                  <span className="font-semibold text-ink">
+                    {profile.currentClub || 'Chưa cập nhật CLB'}
                   </span>
-                )}
-                <span className="inline-flex items-center gap-1">
-                  <Footprints className="h-3.5 w-3.5 text-ink-muted" />
-                  {FOOT_LABELS[profile.preferredFoot]}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Ruler className="h-3.5 w-3.5 text-ink-muted" />
-                  {profile.heightCm} cm
-                </span>
+                  <span className="text-line-strong">|</span>
+                  <span className="cv-num font-mono">#{profile.shirtNumber}</span>
+                  {profile.nationality && (
+                    <>
+                      <span className="text-line-strong">|</span>
+                      <span>{profile.nationality}</span>
+                    </>
+                  )}
+                  <span className="text-line-strong">|</span>
+                  <span>{FOOT_LABELS[profile.preferredFoot]}</span>
+                  <span className="text-line-strong">|</span>
+                  <span className="cv-num font-mono">{profile.heightCm} cm</span>
+                </div>
               </div>
-
-              {profile.bio && (
-                <p className="max-w-2xl text-xs leading-relaxed text-ink-muted">
-                  {profile.bio}
-                </p>
-              )}
             </div>
+
+            {profile.bio && (
+              <p className="max-w-2xl text-xs leading-relaxed text-ink-muted">
+                {profile.bio}
+              </p>
+            )}
           </div>
 
-          {/* Right OVR & Edit */}
-          <div className="flex items-center justify-between gap-4 border-t border-line pt-4 md:flex-col md:items-end md:border-t-0 md:pt-0">
-            <div className="flex items-center gap-3">
-              <div className="flex flex-col items-center justify-center rounded-xl border border-accent/35 bg-accent-soft px-4 py-2">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
-                  OVR
-                </span>
-                <span className="font-display text-3xl font-bold leading-none text-accent">
-                  {profile.currentOvr}
-                </span>
-              </div>
+          {/* Right Swiss Numeric Cell (OVR) */}
+          <div className="flex flex-row items-center justify-between gap-4 bg-canvas/40 p-6 md:col-span-4 md:flex-col md:items-end md:justify-between lg:col-span-3">
+            <span className="cv-kicker">OVERALL RATING</span>
+
+            <div className="flex items-baseline gap-2 md:flex-col md:items-end md:gap-0">
+              <span className="cv-num font-display text-6xl font-extrabold leading-none tracking-tight text-ink sm:text-7xl">
+                {profile.currentOvr}
+              </span>
+              <span className="cv-num font-mono text-[11px] text-ink-muted">
+                ĐỈNH CAO: {summary.peakOvr}
+              </span>
             </div>
 
             <button
@@ -141,9 +135,81 @@ export function PlayerProfileCard({ save }: PlayerProfileCardProps) {
               className="cv-btn cv-btn-secondary text-xs"
             >
               <Edit3 className="h-3.5 w-3.5" />
-              Chỉnh sửa hồ sơ
+              Sửa hồ sơ
             </button>
           </div>
+        </div>
+
+        {/* Lower Core KPI Strip (Swiss Hairline Columns) */}
+        <div className="grid grid-cols-2 divide-x divide-y divide-line border-t border-line sm:grid-cols-5 sm:divide-y-0">
+          <div className="px-5 py-4">
+            <div className="cv-kicker">01 / TRẬN ĐẤU</div>
+            <div className="cv-num mt-1.5 font-display text-3xl font-bold leading-none text-ink">
+              {summary.appearances}
+            </div>
+            <div className="mt-1 text-[11px] text-ink-muted">
+              {summary.seasonsCount} mùa giải
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <div className="cv-kicker">02 / BÀN THẮNG</div>
+            <div className="cv-num mt-1.5 font-display text-3xl font-bold leading-none text-ink">
+              {summary.goals}
+            </div>
+            <div className="cv-num mt-1 font-mono text-[11px] text-ink-muted">
+              {summary.goalsPerMatch.toFixed(2)} bàn/trận
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <div className="cv-kicker">03 / KIẾN TẠO</div>
+            <div className="cv-num mt-1.5 font-display text-3xl font-bold leading-none text-ink">
+              {summary.assists}
+            </div>
+            <div className="cv-num mt-1 font-mono text-[11px] text-ink-muted">
+              {summary.totalGA} tổng G+A
+            </div>
+          </div>
+
+          <div className="px-5 py-4">
+            <div className="cv-kicker">04 / HIỆU SUẤT</div>
+            <div className="cv-num mt-1.5 font-display text-3xl font-bold leading-none text-accent">
+              {summary.gaPerMatch.toFixed(2)}
+            </div>
+            <div className="cv-num mt-1 font-mono text-[11px] text-ink-muted">
+              G+A/trận · TB {summary.avgRating > 0 ? summary.avgRating.toFixed(2) : '—'}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onGoToTrophies}
+            className="col-span-2 flex flex-col justify-between px-5 py-4 text-left transition-colors hover:bg-hover/60 sm:col-span-1"
+          >
+            <div className="cv-kicker">05 / DANH HIỆU</div>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span className="cv-num font-display text-3xl font-bold leading-none text-ink">
+                {save.trophies.length}
+              </span>
+              {save.trophies.length > 0 && (
+                <div className="flex items-center gap-1">
+                  {save.trophies.slice(0, 3).map((tr) => (
+                    <TrophyLogo
+                      key={tr.id}
+                      presetId={tr.presetId}
+                      name={tr.name}
+                      imageUrl={tr.imageUrl}
+                      size="xs"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="mt-1 text-[11px] text-accent">
+              Xem phòng truyền thống →
+            </div>
+          </button>
         </div>
       </section>
 
@@ -237,7 +303,7 @@ export function PlayerProfileCard({ save }: PlayerProfileCardProps) {
                   type="number"
                   min={40}
                   max={99}
-                  className="cv-input font-mono"
+                  className="cv-input cv-num font-mono"
                   value={form.currentOvr}
                   onChange={(e) =>
                     setForm((f) => ({
@@ -255,7 +321,7 @@ export function PlayerProfileCard({ save }: PlayerProfileCardProps) {
                   type="number"
                   min={1}
                   max={99}
-                  className="cv-input font-mono"
+                  className="cv-input cv-num font-mono"
                   value={form.shirtNumber}
                   onChange={(e) =>
                     setForm((f) => ({
@@ -328,7 +394,7 @@ export function PlayerProfileCard({ save }: PlayerProfileCardProps) {
                 type="number"
                 min={140}
                 max={220}
-                className="cv-input font-mono"
+                className="cv-input cv-num font-mono"
                 value={form.heightCm}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, heightCm: Number(e.target.value) }))

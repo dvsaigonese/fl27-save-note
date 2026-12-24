@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import {
   ArrowRight,
-  ArrowRightLeft,
   Edit2,
-  Flag,
   Plus,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { createId, useCareerStore } from '../../store';
@@ -27,8 +24,8 @@ interface TransfersTimelineProps {
 const TRANSFER_LABELS: Record<TransferType, { label: string; tone: BadgeTone }> = {
   Permanent: { label: 'Mua đứt', tone: 'accent' },
   Loan: { label: 'Cho mượn', tone: 'gold' },
-  Free: { label: 'Tự do', tone: 'info' },
-  Academy: { label: 'Học viện', tone: 'purple' },
+  Free: { label: 'Tự do', tone: 'neutral' },
+  Academy: { label: 'Học viện', tone: 'neutral' },
   'Return from Loan': { label: 'Hết hạn mượn', tone: 'neutral' },
 };
 
@@ -36,11 +33,11 @@ const MILESTONE_LABELS: Record<
   MilestoneCategory,
   { label: string; tone: BadgeTone }
 > = {
-  Debut: { label: 'Ra mắt', tone: 'info' },
+  Debut: { label: 'Ra mắt', tone: 'neutral' },
   Trophy: { label: 'Danh hiệu', tone: 'gold' },
-  Goal: { label: 'Cột mốc bàn thắng', tone: 'accent' },
-  Transfer: { label: 'Chuyển nhượng', tone: 'purple' },
-  International: { label: 'ĐTQG', tone: 'info' },
+  Goal: { label: 'Bàn thắng', tone: 'accent' },
+  Transfer: { label: 'Chuyển nhượng', tone: 'neutral' },
+  International: { label: 'ĐTQG', tone: 'neutral' },
   Award: { label: 'Giải cá nhân', tone: 'gold' },
   Other: { label: 'Cột mốc', tone: 'neutral' },
 };
@@ -112,13 +109,10 @@ export function TransfersTimeline({
         <section className="cv-card flex flex-col overflow-hidden">
           <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
             <div>
-              <h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink">
-                <ArrowRightLeft className="h-4 w-4 text-info" />
+              <span className="cv-kicker">/ TRANSFER LEDGER</span>
+              <h3 className="mt-0.5 font-display text-xl font-bold uppercase tracking-tight text-ink">
                 Lịch sử Chuyển nhượng
               </h3>
-              <p className="text-xs text-ink-muted">
-                Các thương vụ đi / đến qua từng kỳ chuyển nhượng
-              </p>
             </div>
             <button
               type="button"
@@ -130,9 +124,9 @@ export function TransfersTimeline({
             </button>
           </div>
 
-          <div className="flex-1 space-y-2.5 p-4">
+          <div className="flex-1 divide-y divide-line">
             {save.transfers.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-xs text-ink-muted">
+              <p className="px-5 py-8 text-center text-xs text-ink-muted">
                 Chưa có bản ghi chuyển nhượng nào.
               </p>
             ) : (
@@ -141,13 +135,13 @@ export function TransfersTimeline({
                 return (
                   <div
                     key={tr.id}
-                    className="group rounded-lg border border-line bg-input/60 p-3.5 transition-colors hover:border-line-strong"
+                    className="group px-5 py-3.5 transition-colors hover:bg-hover/40"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         <span className="font-mono text-[11px] text-ink-muted">
                           {tr.seasonLabel}
-                          {tr.dateLabel ? ` • ${tr.dateLabel}` : ''}
+                          {tr.dateLabel ? ` · ${tr.dateLabel}` : ''}
                         </span>
                         <Badge tone={badge.tone} className="text-[10px]">
                           {badge.label}
@@ -158,11 +152,11 @@ export function TransfersTimeline({
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
+                      <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
                         <button
                           type="button"
                           onClick={() => setTransferForm({ ...tr })}
-                          className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                          className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
                           title="Sửa"
                         >
                           <Edit2 className="h-3 w-3" />
@@ -178,7 +172,7 @@ export function TransfersTimeline({
                       </div>
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                       <span className="text-ink-secondary">{tr.fromClub}</span>
                       <ArrowRight className="h-3.5 w-3.5 text-accent" />
                       <span>{tr.toClub}</span>
@@ -195,31 +189,28 @@ export function TransfersTimeline({
         </section>
       )}
 
-      {/* Career Milestones Timeline */}
+      {/* Career Milestones */}
       <section className="cv-card flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-4">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink">
-              <Flag className="h-4 w-4 text-gold" />
-              Dòng thời gian (Timeline Cột mốc)
+            <span className="cv-kicker">/ MILESTONES LOG</span>
+            <h3 className="mt-0.5 font-display text-xl font-bold uppercase tracking-tight text-ink">
+              Các cột mốc đáng nhớ
             </h3>
-            <p className="text-xs text-ink-muted">
-              Những đêm đáng nhớ, kỷ lục cá nhân và bước ngoặt sự nghiệp
-            </p>
           </div>
           <button
             type="button"
             onClick={openNewMilestone}
             className="cv-btn cv-btn-secondary py-1.5 text-xs"
           >
-            <Plus className="h-3.5 w-3.5 text-gold" />
+            <Plus className="h-3.5 w-3.5 text-accent" />
             Thêm cột mốc
           </button>
         </div>
 
         <div className="flex-1 p-5">
           {save.milestones.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-xs text-ink-muted">
+            <p className="py-6 text-center text-xs text-ink-muted">
               Chưa có cột mốc đáng nhớ nào.
             </p>
           ) : (
@@ -228,45 +219,44 @@ export function TransfersTimeline({
                 const meta = MILESTONE_LABELS[ms.category];
                 return (
                   <li key={ms.id} className="group relative">
-                    <span className="absolute -left-[25px] top-1.5 flex h-3 w-3 items-center justify-center rounded-full border-2 border-canvas bg-accent ring-2 ring-accent/30" />
-                    <div className="rounded-lg border border-line bg-input/60 p-3 transition-colors hover:border-line-strong">
-                      <div className="flex items-start justify-between gap-2">
+                    <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border border-accent bg-surface" />
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[11px] text-ink-muted">
                             {ms.dateLabel}
                           </span>
                           <Badge tone={meta.tone} className="text-[10px]">
-                            <Sparkles className="h-2.5 w-2.5" />
                             {meta.label}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => setMilestoneForm({ ...ms })}
-                            className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
-                            title="Sửa"
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteMilestone(save.id, ms.id)}
-                            className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                            title="Xóa"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
+                        <h4 className="text-sm font-semibold text-ink">
+                          {ms.title}
+                        </h4>
+                        {ms.description && (
+                          <p className="text-xs text-ink-secondary">
+                            {ms.description}
+                          </p>
+                        )}
                       </div>
-                      <h4 className="mt-1.5 text-sm font-semibold text-ink">
-                        {ms.title}
-                      </h4>
-                      {ms.description && (
-                        <p className="mt-1 text-xs text-ink-secondary">
-                          {ms.description}
-                        </p>
-                      )}
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-70 group-hover:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => setMilestoneForm({ ...ms })}
+                          className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                          title="Sửa"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteMilestone(save.id, ms.id)}
+                          className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                          title="Xóa"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );

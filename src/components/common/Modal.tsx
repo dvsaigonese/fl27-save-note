@@ -33,7 +33,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -41,11 +41,13 @@ export function Modal({
       aria-modal="true"
     >
       <div
-        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--cv-shadow-modal)] ${maxWidthClass}`}
+        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-lg border border-line-strong bg-surface shadow-[var(--cv-shadow-modal)] ${maxWidthClass}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
-            <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide text-ink">
+              {title}
+            </h2>
             {subtitle && (
               <p className="mt-0.5 text-xs text-ink-secondary">{subtitle}</p>
             )}
@@ -63,7 +65,7 @@ export function Modal({
         <div className="overflow-y-auto px-5 py-4">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-line bg-sidebar/60 px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-line bg-canvas px-5 py-3">
             {footer}
           </div>
         )}
