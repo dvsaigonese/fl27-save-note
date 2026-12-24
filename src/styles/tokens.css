@@ -1,0 +1,69 @@
+/*
+ * Career Vault — Design Tokens
+ * Toàn bộ màu sắc, typography, spacing, border-radius và elevation được định nghĩa ở đây.
+ * Khi thiết kế lại giao diện theo ảnh tham chiếu (Pinterest), chỉ cần chỉnh file này và src/components/.
+ */
+
+:root {
+  /* Surfaces */
+  --cv-bg-canvas: #090c12;
+  --cv-bg-sidebar: #0d121c;
+  --cv-bg-surface: #121926;
+  --cv-bg-elevated: #182235;
+  --cv-bg-hover: #1e2b42;
+  --cv-bg-input: #0c111b;
+
+  /* Borders */
+  --cv-border: rgba(148, 163, 184, 0.14);
+  --cv-border-strong: rgba(148, 163, 184, 0.28);
+
+  /* Typography */
+  --cv-text-primary: #f1f5f9;
+  --cv-text-secondary: #94a3b8;
+  --cv-text-muted: #64748b;
+
+  /* Brand & Semantic Accents */
+  --cv-accent: #10b981;
+  --cv-accent-hover: #34d399;
+  --cv-accent-soft: rgba(16, 185, 129, 0.14);
+  --cv-accent-contrast: #032217;
+
+  --cv-gold: #f59e0b;
+  --cv-gold-soft: rgba(245, 158, 11, 0.15);
+
+  --cv-silver: #cbd5e1;
+  --cv-silver-soft: rgba(203, 213, 225, 0.14);
+
+  --cv-info: #38bdf8;
+  --cv-info-soft: rgba(56, 189, 248, 0.14);
+
+  --cv-purple: #a78bfa;
+  --cv-purple-soft: rgba(167, 139, 250, 0.14);
+
+  --cv-danger: #f43f5e;
+  --cv-danger-soft: rgba(244, 63, 94, 0.14);
+
+  /* Chart Palette */
+  --cv-chart-ovr: #10b981;
+  --cv-chart-goals: #38bdf8;
+  --cv-chart-assists: #f59e0b;
+  --cv-chart-winrate: #10b981;
+  --cv-chart-gd-pos: #38bdf8;
+  --cv-chart-gd-neg: #f43f5e;
+  --cv-chart-grid: rgba(148, 163, 184, 0.12);
+
+  /* Fonts */
+  --cv-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cv-font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --cv-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --cv-radius-sm: 0.5rem;
+  --cv-radius-md: 0.75rem;
+  --cv-radius-lg: 1rem;
+  --cv-radius-xl: 1.25rem;
+
+  /* Shadows */
+  --cv-shadow-card: 0 10px 30px -12px rgba(2, 6, 23, 0.7);
+  --cv-shadow-modal: 0 24px 64px -16px rgba(2, 6, 23, 0.9);
+}
