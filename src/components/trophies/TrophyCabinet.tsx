@@ -7,12 +7,14 @@ import {
 } from 'lucide-react';
 import {
   createId,
+  getTrophyScope,
   groupTrophies,
   useAllTrophyPresets,
   useCareerStore,
 } from '../../store';
 import type {
   CareerSave,
+  CareerScope,
   GroupedTrophy,
   TrophyAward,
   TrophyCategory,
@@ -71,7 +73,13 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         : save.playerProfile.currentClub;
 
   const [club, setClub] = useState(defaultClub);
+  const [trophyScope, setTrophyScope] = useState<'auto' | CareerScope>('auto');
   const [notes, setNotes] = useState('');
+
+  const nationalTeamName =
+    save.playerProfile.nationalTeam?.trim() ||
+    save.playerProfile.nationality?.trim() ||
+    '';
 
   const openAddModal = (
     cat: TrophyCategory = 'team',
@@ -82,6 +90,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     setPresetQuery('');
     setSeasonLabel(save.currentSeasonLabel || 'Mùa 3');
     setClub(defaultClub || '');
+    setTrophyScope('auto');
     setNotes('');
 
     if (prefillGroup) {
@@ -113,6 +122,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     setPresetQuery('');
     setSeasonLabel(award.seasonLabel);
     setClub(award.club);
+    setTrophyScope(award.scope ?? 'auto');
     setNotes(award.notes ?? '');
 
     if (award.presetId && allPresets.some((p) => p.id === award.presetId)) {
@@ -142,6 +152,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         presetId: preset.id,
         name: preset.name,
         category: preset.category,
+        scope: trophyScope === 'auto' ? undefined : trophyScope,
         seasonLabel: seasonLabel.trim() || 'Mùa giải',
         club: club.trim() || '—',
         notes: notes.trim() || undefined,
@@ -166,6 +177,7 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
         presetId,
         name: nameClean,
         category,
+        scope: trophyScope === 'auto' ? undefined : trophyScope,
         seasonLabel: seasonLabel.trim() || 'Mùa giải',
         club: club.trim() || '—',
         notes: notes.trim() || undefined,
@@ -464,6 +476,11 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                       <Badge tone="neutral" className="font-mono">
                         {award.seasonLabel}
                       </Badge>
+                      {getTrophyScope(award, nationalTeamName) === 'national' && (
+                        <Badge tone="accent" className="font-mono text-[10px]">
+                          ĐTQG
+                        </Badge>
+                      )}
                       <span className="text-sm font-semibold text-ink">
                         {award.club}
                       </span>
@@ -722,6 +739,39 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                 onChange={(e) => setClub(e.target.value)}
                 placeholder="VD: AC Milan, ĐT Việt Nam..."
               />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+              Phạm vi danh hiệu (CLB / ĐTQG)
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'auto', label: 'Tự nhận diện' },
+                  { id: 'club', label: 'Câu lạc bộ' },
+                  { id: 'national', label: 'Đội tuyển QG' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setTrophyScope(opt.id);
+                    if (opt.id === 'national' && nationalTeamName) {
+                      setClub(nationalTeamName);
+                    }
+                  }}
+                  className={`rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    trophyScope === opt.id
+                      ? 'border-accent bg-accent-soft text-accent font-semibold'
+                      : 'border-line bg-surface text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
 

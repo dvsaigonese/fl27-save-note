@@ -10,13 +10,20 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { BalChartPoint } from '../../types';
+import type { BalChartPoint, CareerScopeFilter } from '../../types';
 
 interface BalChartsProps {
   data: BalChartPoint[];
+  scope?: CareerScopeFilter;
 }
 
-export function BalCharts({ data }: BalChartsProps) {
+const SCOPE_LABELS: Record<CareerScopeFilter, string> = {
+  all: 'CLB + ĐTQG',
+  club: 'CÂU LẠC BỘ',
+  national: 'ĐỘI TUYỂN QG',
+};
+
+export function BalCharts({ data, scope = 'all' }: BalChartsProps) {
   if (data.length === 0) {
     return null;
   }
@@ -93,7 +100,9 @@ export function BalCharts({ data }: BalChartsProps) {
       <div className="cv-card p-5">
         <div className="mb-4 flex items-baseline justify-between gap-2">
           <div>
-            <span className="cv-kicker">/ ATTACKING OUTPUT</span>
+            <span className="cv-kicker">
+              / ATTACKING OUTPUT · {SCOPE_LABELS[scope]}
+            </span>
             <h3 className="mt-0.5 font-display text-xl font-bold uppercase tracking-tight text-ink">
               Bàn thắng & Kiến tạo theo mùa
             </h3>

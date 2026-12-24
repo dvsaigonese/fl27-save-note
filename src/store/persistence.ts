@@ -1,11 +1,19 @@
 import type {
+  BalSeasonRecord,
   CareerSave,
   CareerVaultWorkspace,
+  CompetitionStat,
+  CompetitionType,
   ExportPayload,
   ImportMode,
+  MatchLogEntry,
+  MatchResult,
+  MatchRole,
+  MatchTag,
   TrophyPreset,
 } from '../types';
 import { createId, createSeedWorkspace } from './seedData';
+import { syncCompetitionTotals } from './stats';
 
 export const STORAGE_KEY = 'career_vault_workspace_v1';
 
@@ -50,6 +58,133 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const VALID_COMP_TYPES = new Set<CompetitionType>([
+  'League',
+  'Cup',
+  'Continental',
+  'National Team',
+  'Other',
+]);
+
+const VALID_MATCH_TAGS = new Set<MatchTag>(['MOTM', 'FINAL', 'WINNER']);
+
+function normalizeMatchLog(raw: unknown): MatchLogEntry | null {
+  if (!isObject(raw)) return null;
+  const result: MatchResult =
+    raw.result === 'W' || raw.result === 'D' || raw.result === 'L'
+      ? raw.result
+      : 'W';
+  const role: MatchRole = raw.role === 'sub' ? 'sub' : 'starter';
+  const tags: MatchTag[] = Array.isArray(raw.tags)
+    ? raw.tags.filter(
+        (t): t is MatchTag =>
+          typeof t === 'string' && VALID_MATCH_TAGS.has(t as MatchTag)
+      )
+    : [];
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : createId('match'),
+    createdAt:
+      typeof raw.createdAt === 'string' && raw.createdAt
+        ? raw.createdAt
+        : new Date().toISOString(),
+    playedAt: typeof raw.playedAt === 'string' ? raw.playedAt : undefined,
+    opponent: typeof raw.opponent === 'string' ? raw.opponent : undefined,
+    result,
+    score: typeof raw.score === 'string' ? raw.score : undefined,
+    goals: Math.max(0, Number(raw.goals) || 0),
+    assists: Math.max(0, Number(raw.assists) || 0),
+    rating: Math.max(0, Math.min(10, Number(raw.rating) || 0)),
+    role,
+    tags,
+    notes: typeof raw.notes === 'string' ? raw.notes : undefined,
+  };
+}
+
+function normalizeCompetition(raw: unknown): CompetitionStat | null {
+  if (!isObject(raw)) return null;
+  const type: CompetitionType =
+    typeof raw.type === 'string' && VALID_COMP_TYPES.has(raw.type as CompetitionType)
+      ? (raw.type as CompetitionType)
+      : 'League';
+
+  const appearances = Math.max(0, Number(raw.appearances) || 0);
+  const goals = Math.max(0, Number(raw.goals) || 0);
+  const assists = Math.max(0, Number(raw.assists) || 0);
+  const avgRating = Math.max(0, Math.min(10, Number(raw.avgRating) || 0));
+
+  const hasBaseline = isObject(raw.baselineStats);
+  const rawLogs = Array.isArray(raw.matchLogs)
+    ? raw.matchLogs
+        .map(normalizeMatchLog)
+        .filter((l): l is MatchLogEntry => l !== null)
+    : undefined;
+
+  const baseComp: CompetitionStat = {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : createId('comp'),
+    type,
+    name: typeof raw.name === 'string' && raw.name ? raw.name : type,
+    appearances,
+    goals,
+    assists,
+    avgRating,
+    notes: typeof raw.notes === 'string' ? raw.notes : undefined,
+  };
+
+  if (hasBaseline || (rawLogs && rawLogs.length > 0)) {
+    const baselineRaw = hasBaseline
+      ? (raw.baselineStats as Record<string, unknown>)
+      : null;
+    baseComp.baselineStats = baselineRaw
+      ? {
+          matches: Math.max(0, Number(baselineRaw.matches) || 0),
+          goals: Math.max(0, Number(baselineRaw.goals) || 0),
+          assists: Math.max(0, Number(baselineRaw.assists) || 0),
+          avgRating: Math.max(0, Math.min(10, Number(baselineRaw.avgRating) || 0)),
+        }
+      : {
+          matches: appearances,
+          goals,
+          assists,
+          avgRating,
+        };
+    baseComp.matchLogs = rawLogs ?? [];
+    return syncCompetitionTotals(baseComp);
+  }
+
+  return baseComp;
+}
+
+function normalizeBalSeason(raw: unknown, idx: number): BalSeasonRecord | null {
+  if (!isObject(raw)) return null;
+  const competitions = Array.isArray(raw.competitions)
+    ? raw.competitions
+        .map(normalizeCompetition)
+        .filter((c): c is CompetitionStat => c !== null)
+    : [];
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : createId('bal_s'),
+    seasonNumber: Math.max(1, Number(raw.seasonNumber) || idx + 1),
+    stintOrder:
+      typeof raw.stintOrder === 'number' && Number.isFinite(raw.stintOrder)
+        ? raw.stintOrder
+        : undefined,
+    seasonLabel:
+      typeof raw.seasonLabel === 'string' && raw.seasonLabel
+        ? raw.seasonLabel
+        : `Mùa ${Number(raw.seasonNumber) || idx + 1}`,
+    club: typeof raw.club === 'string' ? raw.club : '',
+    appearances: Math.max(0, Number(raw.appearances) || 0),
+    goals: Math.max(0, Number(raw.goals) || 0),
+    assists: Math.max(0, Number(raw.assists) || 0),
+    avgRating: Math.max(0, Math.min(10, Number(raw.avgRating) || 0)),
+    endOvr: Math.max(1, Math.min(99, Number(raw.endOvr) || 75)),
+    notes: typeof raw.notes === 'string' ? raw.notes : undefined,
+    competitions,
+  };
+}
+
 export function normalizeSave(raw: unknown): CareerSave | null {
   if (!isObject(raw)) return null;
   const now = new Date().toISOString();
@@ -85,6 +220,13 @@ export function normalizeSave(raw: unknown): CareerSave | null {
       ? {
           name: String(raw.playerProfile.name ?? 'Cầu thủ'),
           nationality: String(raw.playerProfile.nationality ?? ''),
+          nationalTeam:
+            typeof raw.playerProfile.nationalTeam === 'string'
+              ? raw.playerProfile.nationalTeam
+              : typeof raw.playerProfile.nationality === 'string' &&
+                  raw.playerProfile.nationality.trim()
+                ? raw.playerProfile.nationality.trim()
+                : undefined,
           position: String(raw.playerProfile.position ?? 'CF'),
           secondaryPositions:
             typeof raw.playerProfile.secondaryPositions === 'string'
@@ -111,6 +253,7 @@ export function normalizeSave(raw: unknown): CareerSave | null {
       : {
           name: 'Cầu thủ',
           nationality: '',
+          nationalTeam: '',
           position: 'CF',
           preferredFoot: 'Right',
           heightCm: 178,
@@ -118,7 +261,11 @@ export function normalizeSave(raw: unknown): CareerSave | null {
           currentClub: '',
           shirtNumber: 10,
         },
-    balSeasons: Array.isArray(raw.balSeasons) ? raw.balSeasons : [],
+    balSeasons: Array.isArray(raw.balSeasons)
+      ? raw.balSeasons
+          .map((item, idx) => normalizeBalSeason(item, idx))
+          .filter((s): s is BalSeasonRecord => s !== null)
+      : [],
     transfers: Array.isArray(raw.transfers) ? raw.transfers : [],
     milestones: Array.isArray(raw.milestones) ? raw.milestones : [],
     managerProfile: isObject(raw.managerProfile)

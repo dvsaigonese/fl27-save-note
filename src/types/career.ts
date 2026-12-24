@@ -64,9 +64,20 @@ export const DEFAULT_GAME_VERSIONS = [
   'FM',
 ] as const;
 
+export type CareerScope = 'club' | 'national';
+
+export type CareerScopeFilter = 'all' | 'club' | 'national';
+
+export type MatchResult = 'W' | 'D' | 'L';
+
+export type MatchRole = 'starter' | 'sub';
+
+export type MatchTag = 'MOTM' | 'FINAL' | 'WINNER';
+
 export interface PlayerProfile {
   name: string;
   nationality: string;
+  nationalTeam?: string;
   position: string;
   secondaryPositions?: string;
   preferredFoot: PreferredFoot;
@@ -78,6 +89,28 @@ export interface PlayerProfile {
   bio?: string;
 }
 
+export interface CompetitionBaselineStats {
+  matches: number;
+  goals: number;
+  assists: number;
+  avgRating: number;
+}
+
+export interface MatchLogEntry {
+  id: string;
+  createdAt: string;
+  playedAt?: string;
+  opponent?: string;
+  result: MatchResult;
+  score?: string;
+  goals: number;
+  assists: number;
+  rating: number;
+  role: MatchRole;
+  tags: MatchTag[];
+  notes?: string;
+}
+
 export interface CompetitionStat {
   id: string;
   type: CompetitionType;
@@ -86,12 +119,15 @@ export interface CompetitionStat {
   goals: number;
   assists: number;
   avgRating: number;
+  baselineStats?: CompetitionBaselineStats;
+  matchLogs?: MatchLogEntry[];
   notes?: string;
 }
 
 export interface BalSeasonRecord {
   id: string;
   seasonNumber: number;
+  stintOrder?: number;
   seasonLabel: string;
   club: string;
   appearances: number;
@@ -192,6 +228,7 @@ export interface TrophyAward {
   presetId?: string;
   name: string;
   category: TrophyCategory;
+  scope?: CareerScope;
   seasonLabel: string;
   club: string;
   notes?: string;
@@ -261,6 +298,24 @@ export type ExportPayload =
 
 export type ImportMode = 'merge' | 'overwrite';
 
+export interface ComputedCompetitionStat {
+  comp: CompetitionStat;
+  scope: CareerScope;
+  baseline: CompetitionBaselineStats;
+  matchLogs: MatchLogEntry[];
+  appearances: number;
+  goals: number;
+  assists: number;
+  totalGA: number;
+  avgRating: number;
+  exactAvgRating: number;
+  ratingSum: number;
+  ratingWeight: number;
+  loggedMatches: number;
+  loggedGoals: number;
+  loggedAssists: number;
+}
+
 export interface ComputedBalSeason {
   season: BalSeasonRecord;
   appearances: number;
@@ -269,11 +324,75 @@ export interface ComputedBalSeason {
   totalGA: number;
   gaPerMatch: number;
   avgRating: number;
+  ratingSum: number;
+  ratingWeight: number;
   isFromCompetitions: boolean;
+  computedCompetitions: ComputedCompetitionStat[];
+}
+
+export interface NationalTeamCompRow {
+  seasonId: string;
+  seasonLabel: string;
+  seasonNumber: number;
+  seasonRef: BalSeasonRecord;
+  computed: ComputedCompetitionStat;
+}
+
+export interface NationalTeamSeasonGroup {
+  groupKey: string;
+  seasonNumber: number;
+  seasonLabel: string;
+  canonicalSeason: BalSeasonRecord;
+  competitions: NationalTeamCompRow[];
+  appearances: number;
+  goals: number;
+  assists: number;
+  totalGA: number;
+  gaPerMatch: number;
+  avgRating: number;
+  ratingSum: number;
+  ratingWeight: number;
+  trophies: TrophyAward[];
+}
+
+export interface FlattenedMatchLog {
+  log: MatchLogEntry;
+  seasonId: string;
+  seasonNumber: number;
+  seasonLabel: string;
+  club: string;
+  teamDisplay: string;
+  competitionId: string;
+  competitionName: string;
+  competitionType: CompetitionType;
+  scope: CareerScope;
+}
+
+export interface BalAutoMilestones {
+  bestScoringSeason: {
+    seasonNumber: number;
+    seasonLabel: string;
+    clubs: string;
+    appearances: number;
+    goals: number;
+    assists: number;
+  } | null;
+  highestRatedMatch: FlattenedMatchLog | null;
+  bracesCount: number;
+  hatTricksCount: number;
+  motmCount: number;
+  totalLoggedMatches: number;
+  favoriteOpponent: {
+    name: string;
+    matches: number;
+    goals: number;
+    assists: number;
+  } | null;
 }
 
 export interface BalChartPoint {
   season: string;
+  clubs?: string;
   ovr: number;
   goals: number;
   assists: number;
@@ -283,7 +402,9 @@ export interface BalChartPoint {
 }
 
 export interface BalCareerSummary {
+  scope: CareerScopeFilter;
   seasonsCount: number;
+  stintsCount: number;
   appearances: number;
   goals: number;
   assists: number;
@@ -291,6 +412,9 @@ export interface BalCareerSummary {
   gaPerMatch: number;
   goalsPerMatch: number;
   avgRating: number;
+  ratingSum: number;
+  ratingWeight: number;
+  trophiesCount: number;
   currentOvr: number;
   peakOvr: number;
   seasons: ComputedBalSeason[];

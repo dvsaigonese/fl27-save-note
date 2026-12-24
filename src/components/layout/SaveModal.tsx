@@ -48,6 +48,7 @@ const STATUS_OPTIONS: Array<{ id: SaveStatus; label: string }> = [
 export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
   const createSave = useCareerStore((s) => s.createSave);
   const updateSaveMeta = useCareerStore((s) => s.updateSaveMeta);
+  const updatePlayerProfile = useCareerStore((s) => s.updatePlayerProfile);
   const allVersions = useAllGameVersions();
 
   const [name, setName] = useState('');
@@ -55,6 +56,7 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
   const [mode, setMode] = useState<GameMode>('BAL');
   const [status, setStatus] = useState<SaveStatus>('active');
   const [currentSeasonLabel, setCurrentSeasonLabel] = useState('Mùa 1');
+  const [nationalTeam, setNationalTeam] = useState('Việt Nam');
   const [description, setDescription] = useState('');
 
   useEffect(() => {
@@ -65,6 +67,11 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
       setMode(editingSave.mode);
       setStatus(editingSave.status);
       setCurrentSeasonLabel(editingSave.currentSeasonLabel ?? '');
+      setNationalTeam(
+        editingSave.playerProfile.nationalTeam ??
+          editingSave.playerProfile.nationality ??
+          ''
+      );
       setDescription(editingSave.description ?? '');
     } else {
       setName('');
@@ -72,6 +79,7 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
       setMode('BAL');
       setStatus('active');
       setCurrentSeasonLabel('Mùa 1 (2026/27)');
+      setNationalTeam('Việt Nam');
       setDescription('');
     }
   }, [open, editingSave]);
@@ -80,6 +88,7 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
     e.preventDefault();
     const cleanName = name.trim() || `${gameVersion.trim() || 'FL27'} — ${mode}`;
     const cleanVersion = gameVersion.trim() || 'FL27';
+    const cleanNationalTeam = nationalTeam.trim();
 
     if (editingSave) {
       updateSaveMeta(editingSave.id, {
@@ -90,6 +99,11 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
         currentSeasonLabel: currentSeasonLabel.trim() || undefined,
         description: description.trim(),
       });
+      if (mode === 'BAL') {
+        updatePlayerProfile(editingSave.id, {
+          nationalTeam: cleanNationalTeam,
+        });
+      }
     } else {
       createSave({
         name: cleanName,
@@ -98,6 +112,7 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
         status,
         currentSeasonLabel: currentSeasonLabel.trim() || undefined,
         description: description.trim(),
+        nationalTeam: mode === 'BAL' ? cleanNationalTeam : undefined,
       });
     }
     onClose();
@@ -253,6 +268,21 @@ export function SaveModal({ open, onClose, editingSave }: SaveModalProps) {
             />
           </div>
         </div>
+
+        {mode === 'BAL' && (
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
+              Đội tuyển Quốc gia (ĐTQG)
+            </label>
+            <input
+              type="text"
+              className="cv-input"
+              value={nationalTeam}
+              onChange={(e) => setNationalTeam(e.target.value)}
+              placeholder="VD: Việt Nam, Pháp, Brazil..."
+            />
+          </div>
+        )}
 
         <div>
           <label className="mb-1.5 block text-xs font-medium text-ink-secondary">

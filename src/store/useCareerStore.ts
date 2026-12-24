@@ -4,15 +4,19 @@ import {
   DEFAULT_GAME_VERSIONS,
   type BalSeasonRecord,
   type CareerSave,
+  type CareerScope,
   type CareerVaultWorkspace,
   type CompetitionStat,
+  type CompetitionType,
   type CustomProfile,
   type CustomSeasonRecord,
+  type FlattenedMatchLog,
   type GameMode,
   type GameVersionNote,
   type ImportMode,
   type ManagerProfile,
   type ManagerSeasonRecord,
+  type MatchLogEntry,
   type NoteItem,
   type PlayerProfile,
   type SaveStatus,
@@ -30,7 +34,37 @@ import {
   saveWorkspaceToStorage,
 } from './persistence';
 import { createEmptySave, createId, createSeedWorkspace } from './seedData';
+import {
+  getCompetitionBaseline,
+  inferCompetitionTypeFromName,
+  sortBalSeasonsChrono,
+  syncCompetitionTotals,
+} from './stats';
 import { BUILTIN_TROPHY_PRESETS } from './trophyPresets';
+
+export interface LogBalMatchInput {
+  seasonId?: string;
+  competitionId?: string;
+  newCompetitionName?: string;
+  newCompetitionType?: CompetitionType;
+  match: Omit<MatchLogEntry, 'id' | 'createdAt'> & {
+    id?: string;
+    createdAt?: string;
+  };
+  editingOrigin?: {
+    seasonId: string;
+    competitionId: string;
+    matchId: string;
+  };
+}
+
+export interface QuickLogModalState {
+  open: boolean;
+  editing: FlattenedMatchLog | null;
+  presetSeasonId?: string;
+  presetCompetitionId?: string;
+  presetScope?: CareerScope;
+}
 
 interface CareerStoreState {
   workspace: CareerVaultWorkspace;
@@ -38,12 +72,15 @@ interface CareerStoreState {
   hydratedFromRepo: boolean;
   repoSeedAvailable: boolean;
   lastSyncMessage: string | null;
+  quickLogModal: QuickLogModalState;
 
   // Bootstrap & Navigation
   initialize: () => Promise<void>;
   setActiveSection: (section: WorkspaceSection) => void;
   setActiveSave: (saveId: string) => void;
   clearSyncMessage: () => void;
+  openQuickLogModal: (options?: Partial<Omit<QuickLogModalState, 'open'>>) => void;
+  closeQuickLogModal: () => void;
 
   // Multi-Save Hub CRUD
   createSave: (input: {
@@ -53,6 +90,7 @@ interface CareerStoreState {
     status?: SaveStatus;
     description?: string;
     currentSeasonLabel?: string;
+    nationalTeam?: string;
   }) => CareerSave;
   updateSaveMeta: (
     saveId: string,
@@ -81,6 +119,13 @@ interface CareerStoreState {
     saveId: string,
     seasonId: string,
     competitionId: string
+  ) => void;
+  logBalMatch: (saveId: string, input: LogBalMatchInput) => void;
+  deleteBalMatch: (
+    saveId: string,
+    seasonId: string,
+    competitionId: string,
+    matchId: string
   ) => void;
   upsertTransfer: (saveId: string, transfer: TransferRecord) => void;
   deleteTransfer: (saveId: string, transferId: string) => void;
@@ -165,6 +210,10 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
   hydratedFromRepo: false,
   repoSeedAvailable: false,
   lastSyncMessage: null,
+  quickLogModal: {
+    open: false,
+    editing: null,
+  },
 
   initialize: async () => {
     const hasLocalData =
@@ -200,6 +249,25 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
     ),
 
   clearSyncMessage: () => set({ lastSyncMessage: null }),
+
+  openQuickLogModal: (options) =>
+    set({
+      quickLogModal: {
+        open: true,
+        editing: options?.editing ?? null,
+        presetSeasonId: options?.presetSeasonId,
+        presetCompetitionId: options?.presetCompetitionId,
+        presetScope: options?.presetScope,
+      },
+    }),
+
+  closeQuickLogModal: () =>
+    set({
+      quickLogModal: {
+        open: false,
+        editing: null,
+      },
+    }),
 
   createSave: (input) => {
     const newSave = createEmptySave(input);
@@ -336,12 +404,26 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
     set(
       commitWorkspace((prev) => ({
         ...prev,
-        saves: updateSaveInList(prev.saves, saveId, (save) => ({
-          ...save,
-          balSeasons: upsertById(save.balSeasons, season).sort(
-            (a, b) => a.seasonNumber - b.seasonNumber
-          ),
-        })),
+        saves: updateSaveInList(prev.saves, saveId, (save) => {
+          const exists = save.balSeasons.some((s) => s.id === season.id);
+          let nextSeason = season;
+          if (!exists && season.stintOrder === undefined) {
+            const sameNum = save.balSeasons.filter(
+              (s) => s.seasonNumber === season.seasonNumber
+            );
+            const maxStint = sameNum.reduce(
+              (max, s, idx) => Math.max(max, s.stintOrder ?? idx + 1),
+              0
+            );
+            nextSeason = { ...season, stintOrder: maxStint + 1 };
+          }
+          return {
+            ...save,
+            balSeasons: sortBalSeasonsChrono(
+              upsertById(save.balSeasons, nextSeason)
+            ),
+          };
+        }),
       }))
     ),
 
@@ -366,7 +448,10 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
             season.id === seasonId
               ? {
                   ...season,
-                  competitions: upsertById(season.competitions, competition),
+                  competitions: upsertById(
+                    season.competitions,
+                    syncCompetitionTotals(competition)
+                  ),
                 }
               : season
           ),
@@ -390,6 +475,192 @@ export const useCareerStore = create<CareerStoreState>((set, get) => ({
                 }
               : season
           ),
+        })),
+      }))
+    ),
+
+  logBalMatch: (saveId, input) =>
+    set(
+      commitWorkspace((prev) => ({
+        ...prev,
+        saves: updateSaveInList(prev.saves, saveId, (save) => {
+          let nextSeasons = save.balSeasons.map((s) => ({
+            ...s,
+            competitions: [...s.competitions],
+          }));
+
+          let preservedCreatedAt: string | undefined;
+
+          // 1. If editing an existing match log, remove from its original competition first
+          if (input.editingOrigin) {
+            const { seasonId, competitionId, matchId } = input.editingOrigin;
+            nextSeasons = nextSeasons.map((season) => {
+              if (season.id !== seasonId) return season;
+              return {
+                ...season,
+                competitions: season.competitions.map((comp) => {
+                  if (comp.id !== competitionId) return comp;
+                  const logs = Array.isArray(comp.matchLogs)
+                    ? comp.matchLogs
+                    : [];
+                  const found = logs.find((l) => l.id === matchId);
+                  if (found) preservedCreatedAt = found.createdAt;
+                  const remaining = logs.filter((l) => l.id !== matchId);
+                  return syncCompetitionTotals({
+                    ...comp,
+                    baselineStats: getCompetitionBaseline(comp),
+                    matchLogs: remaining,
+                  });
+                }),
+              };
+            });
+          }
+
+          // 2. Ensure target season exists
+          let targetSeasonId = input.seasonId;
+          if (
+            !targetSeasonId ||
+            !nextSeasons.some((s) => s.id === targetSeasonId)
+          ) {
+            if (nextSeasons.length > 0) {
+              const sorted = sortBalSeasonsChrono(nextSeasons);
+              targetSeasonId = sorted[sorted.length - 1].id;
+            } else {
+              const autoSeason: BalSeasonRecord = {
+                id: createId('bal_s'),
+                seasonNumber: 1,
+                stintOrder: 1,
+                seasonLabel: save.currentSeasonLabel?.trim() || 'Mùa 1',
+                club: save.playerProfile.currentClub?.trim() || 'CLB',
+                appearances: 0,
+                goals: 0,
+                assists: 0,
+                avgRating: 0,
+                endOvr: save.playerProfile.currentOvr || 75,
+                competitions: [],
+              };
+              nextSeasons.push(autoSeason);
+              targetSeasonId = autoSeason.id;
+            }
+          }
+
+          // 3. Build MatchLogEntry
+          const entry: MatchLogEntry = {
+            id: input.editingOrigin?.matchId ?? input.match.id ?? createId('match'),
+            createdAt:
+              input.match.createdAt ??
+              preservedCreatedAt ??
+              new Date().toISOString(),
+            playedAt: input.match.playedAt?.trim() || undefined,
+            opponent: input.match.opponent?.trim() || undefined,
+            result: input.match.result,
+            score: input.match.score?.trim() || undefined,
+            goals: Math.max(0, Math.round(Number(input.match.goals) || 0)),
+            assists: Math.max(0, Math.round(Number(input.match.assists) || 0)),
+            rating: Math.max(
+              0,
+              Math.min(10, Number(Number(input.match.rating || 0).toFixed(2)))
+            ),
+            role: input.match.role === 'sub' ? 'sub' : 'starter',
+            tags: Array.from(new Set(input.match.tags)),
+            notes: input.match.notes?.trim() || undefined,
+          };
+
+          // 4. Insert entry into target competition (creating competition if needed)
+          nextSeasons = nextSeasons.map((season) => {
+            if (season.id !== targetSeasonId) return season;
+
+            let targetCompIndex = input.competitionId
+              ? season.competitions.findIndex(
+                  (c) => c.id === input.competitionId
+                )
+              : -1;
+
+            const cleanNewName = input.newCompetitionName?.trim() || '';
+            const resolvedType =
+              input.newCompetitionType ??
+              inferCompetitionTypeFromName(cleanNewName || 'Giải VĐQG');
+
+            if (targetCompIndex === -1 && cleanNewName) {
+              targetCompIndex = season.competitions.findIndex(
+                (c) =>
+                  c.name.trim().toLowerCase() === cleanNewName.toLowerCase() &&
+                  c.type === resolvedType
+              );
+            }
+
+            if (targetCompIndex !== -1) {
+              const existingComp = season.competitions[targetCompIndex];
+              const baseline = getCompetitionBaseline(existingComp);
+              const prevLogs = Array.isArray(existingComp.matchLogs)
+                ? existingComp.matchLogs
+                : [];
+              const updatedComp = syncCompetitionTotals({
+                ...existingComp,
+                baselineStats: baseline,
+                matchLogs: upsertById(prevLogs, entry),
+              });
+              const compsCopy = [...season.competitions];
+              compsCopy[targetCompIndex] = updatedComp;
+              return { ...season, competitions: compsCopy };
+            }
+
+            // Create a brand new competition on the fly
+            const createdComp: CompetitionStat = syncCompetitionTotals({
+              id: createId('comp'),
+              type: resolvedType,
+              name: cleanNewName || resolvedType,
+              appearances: 0,
+              goals: 0,
+              assists: 0,
+              avgRating: 0,
+              baselineStats: {
+                matches: 0,
+                goals: 0,
+                assists: 0,
+                avgRating: 0,
+              },
+              matchLogs: [entry],
+            });
+
+            return {
+              ...season,
+              competitions: [...season.competitions, createdComp],
+            };
+          });
+
+          return {
+            ...save,
+            balSeasons: sortBalSeasonsChrono(nextSeasons),
+          };
+        }),
+      }))
+    ),
+
+  deleteBalMatch: (saveId, seasonId, competitionId, matchId) =>
+    set(
+      commitWorkspace((prev) => ({
+        ...prev,
+        saves: updateSaveInList(prev.saves, saveId, (save) => ({
+          ...save,
+          balSeasons: save.balSeasons.map((season) => {
+            if (season.id !== seasonId) return season;
+            return {
+              ...season,
+              competitions: season.competitions.map((comp) => {
+                if (comp.id !== competitionId) return comp;
+                const baseline = getCompetitionBaseline(comp);
+                const prevLogs = Array.isArray(comp.matchLogs)
+                  ? comp.matchLogs
+                  : [];
+                return syncCompetitionTotals({
+                  ...comp,
+                  baselineStats: baseline,
+                  matchLogs: prevLogs.filter((l) => l.id !== matchId),
+                });
+              }),
+            };
+          }),
         })),
       }))
     ),

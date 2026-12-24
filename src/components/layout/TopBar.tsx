@@ -3,6 +3,7 @@ import {
   Edit2,
   Menu,
   Moon,
+  Plus,
   Sun,
 } from 'lucide-react';
 import {
@@ -34,6 +35,7 @@ export function TopBar({
   const activeSection = useCareerStore((s) => s.activeSection);
   const setActiveSection = useCareerStore((s) => s.setActiveSection);
   const updateSaveMeta = useCareerStore((s) => s.updateSaveMeta);
+  const openQuickLogModal = useCareerStore((s) => s.openQuickLogModal);
   const gameNotesCount = useCareerStore((s) => s.workspace.gameNotes.length);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -110,6 +112,21 @@ export function TopBar({
         </div>
 
         <div className="flex items-center gap-2">
+          {activeSave && activeSave.mode === 'BAL' && (
+            <button
+              type="button"
+              onClick={() => openQuickLogModal()}
+              className="cv-btn cv-btn-primary py-1.5 text-xs"
+              title="Ghi nhanh thông số sau trận đấu (Phím tắt: N)"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Ghi trận</span>
+              <kbd className="hidden rounded bg-black/15 px-1 py-0.5 font-mono text-[10px] leading-none sm:inline">
+                N
+              </kbd>
+            </button>
+          )}
+
           {activeSave && (
             <>
               <select

@@ -19,6 +19,7 @@ export function createEmptySave(params: {
   status?: SaveStatus;
   description?: string;
   currentSeasonLabel?: string;
+  nationalTeam?: string;
 }): CareerSave {
   const now = new Date().toISOString();
   return {
@@ -34,7 +35,8 @@ export function createEmptySave(params: {
     updatedAt: now,
     playerProfile: {
       name: 'Cầu thủ mới',
-      nationality: 'Việt Nam',
+      nationality: params.nationalTeam?.trim() || 'Việt Nam',
+      nationalTeam: params.nationalTeam?.trim() || 'Việt Nam',
       position: 'CF',
       secondaryPositions: 'SS, RWF',
       preferredFoot: 'Right',
@@ -89,6 +91,7 @@ export function createSeedWorkspace(): CareerVaultWorkspace {
     playerProfile: {
       name: 'Cầu thủ BAL (Chỉnh sửa tên)',
       nationality: 'Việt Nam',
+      nationalTeam: 'Việt Nam',
       position: 'CF',
       secondaryPositions: 'SS, LWF',
       preferredFoot: 'Right',

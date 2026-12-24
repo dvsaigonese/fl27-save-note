@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Shield } from 'lucide-react';
 import { BalDashboard } from './components/bal/BalDashboard';
+import { QuickMatchLogModal } from './components/bal/QuickMatchLogModal';
 import { EmptyState } from './components/common/EmptyState';
 import { CustomDashboard } from './components/custom/CustomDashboard';
 import { SaveModal } from './components/layout/SaveModal';
@@ -16,6 +17,7 @@ import type { CareerSave } from './types';
 export default function App() {
   const initialize = useCareerStore((s) => s.initialize);
   const activeSection = useCareerStore((s) => s.activeSection);
+  const openQuickLogModal = useCareerStore((s) => s.openQuickLogModal);
   const activeSave = useActiveSave();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -26,6 +28,37 @@ export default function App() {
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  // Global keyboard shortcut "N" for Quick Match Log in BAL saves
+  useEffect(() => {
+    if (!activeSave || activeSave.mode !== 'BAL') return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== 'n' && e.key !== 'N') return;
+
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+
+      if (document.querySelector('[role="dialog"]')) return;
+
+      e.preventDefault();
+      openQuickLogModal();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeSave, openQuickLogModal]);
 
   const handleCreateSave = () => {
     setEditingSave(null);
@@ -97,6 +130,10 @@ export default function App() {
         open={syncModalOpen}
         onClose={() => setSyncModalOpen(false)}
       />
+
+      {activeSave && activeSave.mode === 'BAL' && (
+        <QuickMatchLogModal save={activeSave} />
+      )}
     </div>
   );
 }
