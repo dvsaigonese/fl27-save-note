@@ -31,14 +31,14 @@ interface BalFilterBarProps {
 }
 
 const SORT_OPTIONS: Array<{ id: BalSortKey; label: string }> = [
-  { id: 'chrono_asc', label: 'Thời gian: Mùa 1 → Mới nhất' },
-  { id: 'chrono_desc', label: 'Thời gian: Mới nhất → Cũ nhất' },
+  { id: 'chrono_desc', label: 'Mới nhất → Cũ nhất' },
+  { id: 'chrono_asc', label: 'Cũ nhất → Mới nhất' },
   { id: 'goals_desc', label: 'Bàn thắng (Cao → Thấp)' },
   { id: 'assists_desc', label: 'Kiến tạo (Cao → Thấp)' },
   { id: 'ga_desc', label: 'Tổng G+A (Cao → Thấp)' },
   { id: 'apps_desc', label: 'Số trận (Cao → Thấp)' },
   { id: 'rating_desc', label: 'Điểm TB (Cao → Thấp)' },
-  { id: 'ovr_desc', label: 'OVR cuối mùa (Cao → Thấp)' },
+  { id: 'ovr_desc', label: 'OVR (Cao → Thấp)' },
 ];
 
 const COMP_TYPE_LABELS: Record<string, string> = {
@@ -96,20 +96,8 @@ export function BalFilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Segmented Timeline / Table Switcher */}
+          {/* Segmented Table / Timeline Switcher */}
           <div className="flex items-center rounded-sm border border-line bg-canvas p-0.5">
-            <button
-              type="button"
-              onClick={() => onChangeViewMode('timeline')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
-                viewMode === 'timeline'
-                  ? 'bg-ink text-surface'
-                  : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              <GitCommitVertical className="h-3.5 w-3.5" />
-              Dòng thời gian
-            </button>
             <button
               type="button"
               onClick={() => onChangeViewMode('table')}
@@ -121,6 +109,18 @@ export function BalFilterBar({
             >
               <Table2 className="h-3.5 w-3.5" />
               Bảng phân tích
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeViewMode('timeline')}
+              className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
+                viewMode === 'timeline'
+                  ? 'bg-ink text-surface'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <GitCommitVertical className="h-3.5 w-3.5" />
+              Dòng thời gian
             </button>
           </div>
 
@@ -233,7 +233,7 @@ export function BalFilterBar({
           </div>
 
           {/* Min Goals & Min Assists */}
-          <div className="grid grid-cols-2 gap-2 lg:col-span-3">
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <div>
               <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 Bàn thắng ≥
@@ -273,7 +273,7 @@ export function BalFilterBar({
           </div>
 
           {/* Sort By */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <label className="mb-1 flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               <ArrowDownUp className="h-3 w-3" />
               Sắp xếp
@@ -310,17 +310,13 @@ export function BalFilterBar({
               Có cúp
             </button>
 
-            {summary.isFiltered && (
+            {(summary.isFiltered ||
+              filter.sortBy !== DEFAULT_BAL_FILTER.sortBy) && (
               <button
                 type="button"
-                onClick={() =>
-                  onChangeFilter({
-                    ...DEFAULT_BAL_FILTER,
-                    sortBy: filter.sortBy,
-                  })
-                }
+                onClick={() => onChangeFilter(DEFAULT_BAL_FILTER)}
                 className="cv-btn cv-btn-ghost px-2 py-1.5 text-xs text-danger hover:text-danger"
-                title="Xóa toàn bộ bộ lọc"
+                title="Đặt lại bộ lọc & thứ tự mặc định"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>

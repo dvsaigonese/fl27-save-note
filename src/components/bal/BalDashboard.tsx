@@ -43,11 +43,12 @@ export function BalDashboard({ save }: BalDashboardProps) {
   const upsertBalCompetition = useCareerStore((s) => s.upsertBalCompetition);
   const deleteBalCompetition = useCareerStore((s) => s.deleteBalCompetition);
 
-  const [viewMode, setViewMode] = useState<CareerViewMode>('timeline');
+  const [viewMode, setViewMode] = useState<CareerViewMode>('table');
   const [filter, setFilter] = useState<BalFilterState>(DEFAULT_BAL_FILTER);
 
-  // Reset filters when switching saves
+  // Reset view mode & filters when switching saves
   useEffect(() => {
+    setViewMode('table');
     setFilter(DEFAULT_BAL_FILTER);
   }, [save.id]);
 

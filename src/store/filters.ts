@@ -34,7 +34,7 @@ export const DEFAULT_BAL_FILTER: BalFilterState = {
   onlyWithTrophies: false,
   minGoals: 0,
   minAssists: 0,
-  sortBy: 'chrono_asc',
+  sortBy: 'chrono_desc',
 };
 
 export interface FilteredBalSeasonItem extends ComputedBalSeason {
@@ -280,7 +280,7 @@ export const DEFAULT_MANAGER_FILTER: ManagerFilterState = {
   seasonId: 'ALL',
   onlyWithTrophies: false,
   minWins: 0,
-  sortBy: 'chrono_asc',
+  sortBy: 'chrono_desc',
 };
 
 export interface FilteredManagerSeasonItem {

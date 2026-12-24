@@ -36,12 +36,12 @@ interface ManagerDashboardProps {
 }
 
 const SORT_OPTIONS: Array<{ id: ManagerSortKey; label: string }> = [
-  { id: 'chrono_asc', label: 'Thời gian: Mùa 1 → Mới nhất' },
-  { id: 'chrono_desc', label: 'Thời gian: Mới nhất → Cũ nhất' },
+  { id: 'chrono_desc', label: 'Mới nhất → Cũ nhất' },
+  { id: 'chrono_asc', label: 'Cũ nhất → Mới nhất' },
   { id: 'winrate_desc', label: 'Tỷ lệ thắng (Cao → Thấp)' },
   { id: 'gd_desc', label: 'Hiệu số GD (Cao → Thấp)' },
-  { id: 'wins_desc', label: 'Số trận thắng (Cao → Thấp)' },
-  { id: 'gf_desc', label: 'Bàn thắng ghi được (Cao → Thấp)' },
+  { id: 'wins_desc', label: 'Trận thắng (Cao → Thấp)' },
+  { id: 'gf_desc', label: 'Bàn thắng (Cao → Thấp)' },
   { id: 'played_desc', label: 'Số trận (Cao → Thấp)' },
 ];
 
@@ -50,13 +50,14 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
   const upsertManagerSeason = useCareerStore((s) => s.upsertManagerSeason);
   const deleteManagerSeason = useCareerStore((s) => s.deleteManagerSeason);
 
-  const [viewMode, setViewMode] = useState<CareerViewMode>('timeline');
+  const [viewMode, setViewMode] = useState<CareerViewMode>('table');
   const [filter, setFilter] = useState<ManagerFilterState>(
     DEFAULT_MANAGER_FILTER
   );
   const [form, setForm] = useState<ManagerSeasonRecord | null>(null);
 
   useEffect(() => {
+    setViewMode('table');
     setFilter(DEFAULT_MANAGER_FILTER);
   }, [save.id]);
 
@@ -156,18 +157,6 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
             <div className="flex items-center rounded-sm border border-line bg-canvas p-0.5">
               <button
                 type="button"
-                onClick={() => setViewMode('timeline')}
-                className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold ${
-                  viewMode === 'timeline'
-                    ? 'bg-ink text-surface'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                <GitCommitVertical className="h-3.5 w-3.5" />
-                Dòng thời gian
-              </button>
-              <button
-                type="button"
                 onClick={() => setViewMode('table')}
                 className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold ${
                   viewMode === 'table'
@@ -177,6 +166,18 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
               >
                 <Table2 className="h-3.5 w-3.5" />
                 Bảng phân tích
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('timeline')}
+                className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold ${
+                  viewMode === 'timeline'
+                    ? 'bg-ink text-surface'
+                    : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                <GitCommitVertical className="h-3.5 w-3.5" />
+                Dòng thời gian
               </button>
             </div>
 
@@ -302,17 +303,13 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
                 <Award className="h-3.5 w-3.5" />
                 Có danh hiệu
               </button>
-              {summary.isFiltered && (
+              {(summary.isFiltered ||
+                filter.sortBy !== DEFAULT_MANAGER_FILTER.sortBy) && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setFilter({
-                      ...DEFAULT_MANAGER_FILTER,
-                      sortBy: filter.sortBy,
-                    })
-                  }
+                  onClick={() => setFilter(DEFAULT_MANAGER_FILTER)}
                   className="cv-btn cv-btn-ghost px-2 py-1.5 text-xs text-danger"
-                  title="Đặt lại bộ lọc"
+                  title="Đặt lại bộ lọc & thứ tự mặc định"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
