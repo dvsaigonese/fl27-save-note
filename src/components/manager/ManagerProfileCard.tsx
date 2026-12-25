@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Edit3 } from 'lucide-react';
-import { useCareerStore } from '../../store';
+import { useCareerStore, useCurrentSeasonContext } from '../../store';
 import type {
   CareerSave,
   ManagerCareerSummary,
@@ -40,6 +40,11 @@ export function ManagerProfileCard({
     if (editing) setForm(save.managerProfile);
   }, [editing, save.managerProfile]);
 
+  const seasonContext = useCurrentSeasonContext(save);
+  const activeSeasonDisplay = seasonContext.hasSeasons
+    ? seasonContext.seasonLabel
+    : save.currentSeasonLabel;
+
   const profile = save.managerProfile;
 
   const handleSave = (e: React.FormEvent) => {
@@ -60,7 +65,7 @@ export function ManagerProfileCard({
             <div className="flex items-center justify-between gap-2">
               <span className="cv-kicker">
                 / MANAGER DOSSIER · {save.gameVersion}
-                {save.currentSeasonLabel ? ` · ${save.currentSeasonLabel}` : ''}
+                {activeSeasonDisplay ? ` · ${activeSeasonDisplay}` : ''}
               </span>
               <Badge tone="accent" className="font-mono font-semibold">
                 {profile.primaryFormation}

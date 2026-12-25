@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ChevronDown,
@@ -17,14 +17,14 @@ import type {
   NationalTeamSeasonGroup,
 } from '../../types';
 import { Badge } from '../common/Badge';
-import { TrophyLogo } from '../common/TrophyLogo';
+import { SeasonAwardsCell } from '../common/SeasonAwardsCell';
 
 interface BalTimelineViewProps {
+  saveId: string;
   scope: CareerScopeFilter;
   items: FilteredBalSeasonItem[];
   nationalGroups: NationalTeamSeasonGroup[];
   nationalTeamName: string;
-  isCompetitionFiltered: boolean;
   onEditSeason: (season: BalSeasonRecord) => void;
   onDeleteSeason: (season: BalSeasonRecord) => void;
   onAddCompetition: (
@@ -36,11 +36,11 @@ interface BalTimelineViewProps {
 }
 
 export function BalTimelineView({
+  saveId,
   scope,
   items,
   nationalGroups,
   nationalTeamName,
-  isCompetitionFiltered,
   onEditSeason,
   onDeleteSeason,
   onAddCompetition,
@@ -48,6 +48,10 @@ export function BalTimelineView({
   onDeleteCompetition,
 }: BalTimelineViewProps) {
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setExpandedMap({});
+  }, [saveId]);
 
   const toggle = (id: string) =>
     setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -107,22 +111,11 @@ export function BalTimelineView({
                   {group.trophies.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-canvas/60 px-5 py-3">
                       <span className="cv-kicker mr-1">DANH HIỆU ĐTQG</span>
-                      {group.trophies.map((trophy) => (
-                        <div
-                          key={trophy.id}
-                          className="inline-flex items-center gap-2 rounded-sm border border-line bg-surface py-1 pl-1.5 pr-3"
-                        >
-                          <TrophyLogo
-                            presetId={trophy.presetId}
-                            name={trophy.name}
-                            imageUrl={trophy.imageUrl}
-                            size="xs"
-                          />
-                          <span className="text-xs font-semibold text-ink">
-                            {trophy.name}
-                          </span>
-                        </div>
-                      ))}
+                      <SeasonAwardsCell
+                        trophies={group.trophies}
+                        nationalTeamName={nationalTeamName}
+                        variant="timeline"
+                      />
                     </div>
                   )}
 
@@ -169,77 +162,112 @@ export function BalTimelineView({
                     </div>
                   </div>
 
-                  <div className="border-t border-line bg-canvas/40 px-5 py-3">
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[520px] text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-line font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                            <th className="py-1.5 pr-3">Giải đấu Quốc tế</th>
-                            <th className="px-2 py-1.5 text-right">Trận</th>
-                            <th className="px-2 py-1.5 text-right">Bàn</th>
-                            <th className="px-2 py-1.5 text-right">KT</th>
-                            <th className="px-2 py-1.5 text-right">TB</th>
-                            <th className="w-16 py-1.5 text-right" />
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line/60">
-                          {group.competitions.map((row) => (
-                            <tr
-                              key={row.computed.comp.id}
-                              className="hover:bg-hover/50"
-                            >
-                              <td className="py-2 pr-3 font-medium text-ink">
-                                {row.computed.comp.name}
-                              </td>
-                              <td className="cv-num px-2 py-2 text-right font-mono">
-                                {row.computed.appearances}
-                              </td>
-                              <td className="cv-num px-2 py-2 text-right font-mono font-semibold text-ink">
-                                {row.computed.goals}
-                              </td>
-                              <td className="cv-num px-2 py-2 text-right font-mono text-ink-secondary">
-                                {row.computed.assists}
-                              </td>
-                              <td className="cv-num px-2 py-2 text-right font-mono">
-                                {row.computed.avgRating > 0
-                                  ? row.computed.avgRating.toFixed(2)
-                                  : '—'}
-                              </td>
-                              <td className="py-2 text-right">
-                                <div className="inline-flex items-center gap-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onEditCompetition(
-                                        row.seasonRef,
-                                        row.computed.comp
-                                      )
-                                    }
-                                    className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
-                                    title="Sửa"
-                                  >
-                                    <Edit2 className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onDeleteCompetition(
-                                        row.seasonRef,
-                                        row.computed.comp.id
-                                      )
-                                    }
-                                    className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                                    title="Xóa"
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                  <div className="border-t border-line bg-canvas/40">
+                    <div className="flex items-center justify-between px-5 py-2">
+                      <button
+                        type="button"
+                        onClick={() => toggle(group.groupKey)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink"
+                      >
+                        {expandedMap[group.groupKey] ? (
+                          <ChevronUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          Chi tiết giải đấu Quốc tế ({group.competitions.length})
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAddCompetition(
+                            group.canonicalSeason,
+                            'National Team'
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Thêm giải ĐTQG
+                      </button>
                     </div>
+
+                    {expandedMap[group.groupKey] && (
+                      <div className="border-t border-line px-5 py-3">
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[520px] text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-line font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                                <th className="py-1.5 pr-3">Giải đấu Quốc tế</th>
+                                <th className="px-2 py-1.5 text-right">Trận</th>
+                                <th className="px-2 py-1.5 text-right">Bàn</th>
+                                <th className="px-2 py-1.5 text-right">KT</th>
+                                <th className="px-2 py-1.5 text-right">TB</th>
+                                <th className="w-16 py-1.5 text-right" />
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-line/60">
+                              {group.competitions.map((row) => (
+                                <tr
+                                  key={row.computed.comp.id}
+                                  className="hover:bg-hover/50"
+                                >
+                                  <td className="py-2 pr-3 font-medium text-ink">
+                                    {row.computed.comp.name}
+                                  </td>
+                                  <td className="cv-num px-2 py-2 text-right font-mono">
+                                    {row.computed.appearances}
+                                  </td>
+                                  <td className="cv-num px-2 py-2 text-right font-mono font-semibold text-ink">
+                                    {row.computed.goals}
+                                  </td>
+                                  <td className="cv-num px-2 py-2 text-right font-mono text-ink-secondary">
+                                    {row.computed.assists}
+                                  </td>
+                                  <td className="cv-num px-2 py-2 text-right font-mono">
+                                    {row.computed.avgRating > 0
+                                      ? row.computed.avgRating.toFixed(2)
+                                      : '—'}
+                                  </td>
+                                  <td className="py-2 text-right">
+                                    <div className="inline-flex items-center gap-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onEditCompetition(
+                                            row.seasonRef,
+                                            row.computed.comp
+                                          )
+                                        }
+                                        className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
+                                        title="Sửa"
+                                      >
+                                        <Edit2 className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onDeleteCompetition(
+                                            row.seasonRef,
+                                            row.computed.comp.id
+                                          )
+                                        }
+                                        className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                                        title="Xóa"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </article>
               </li>
@@ -269,8 +297,7 @@ export function BalTimelineView({
             clubChangedFrom,
             hasMultipleClubStintsInSeason,
           } = item;
-          const isExpanded =
-            isCompetitionFiltered || Boolean(expandedMap[season.id]);
+          const isExpanded = Boolean(expandedMap[season.id]);
           const seqCode = String(season.seasonNumber).padStart(2, '0');
 
           return (
@@ -376,34 +403,11 @@ export function BalTimelineView({
                 {trophies.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-canvas/60 px-5 py-3">
                     <span className="cv-kicker mr-1">DANH HIỆU CLB</span>
-                    {trophies.map((trophy) => (
-                      <div
-                        key={trophy.id}
-                        className="inline-flex items-center gap-2 rounded-sm border border-line bg-surface py-1 pl-1.5 pr-3"
-                        title={
-                          trophy.notes
-                            ? `${trophy.name} — ${trophy.notes}`
-                            : trophy.name
-                        }
-                      >
-                        <TrophyLogo
-                          presetId={trophy.presetId}
-                          name={trophy.name}
-                          imageUrl={trophy.imageUrl}
-                          size="xs"
-                        />
-                        <div className="leading-tight">
-                          <div className="text-xs font-semibold text-ink">
-                            {trophy.name}
-                          </div>
-                          {trophy.club && (
-                            <div className="text-[10px] text-ink-muted">
-                              {trophy.club}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                    <SeasonAwardsCell
+                      trophies={trophies}
+                      nationalTeamName={nationalTeamName}
+                      variant="timeline"
+                    />
                   </div>
                 )}
 

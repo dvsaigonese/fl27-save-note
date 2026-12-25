@@ -18,6 +18,7 @@ import {
   createId,
   filterAndSortManagerSeasons,
   useCareerStore,
+  useCurrentSeasonContext,
   type ManagerFilterState,
   type ManagerSortKey,
 } from '../../store';
@@ -27,7 +28,7 @@ import type { CareerViewMode } from '../bal/BalFilterBar';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { Modal } from '../common/Modal';
-import { TrophyLogo } from '../common/TrophyLogo';
+import { SeasonAwardsCell } from '../common/SeasonAwardsCell';
 import { ManagerCharts } from './ManagerCharts';
 import { ManagerProfileCard } from './ManagerProfileCard';
 
@@ -80,16 +81,15 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
     [save.managerSeasons, save.trophies, filter]
   );
 
+  const seasonContext = useCurrentSeasonContext(save);
+
   const openNewSeason = () => {
-    const nextNum =
-      save.managerSeasons.reduce((max, s) => Math.max(max, s.seasonNumber), 0) +
-      1;
     setForm({
       id: createId('mgr_s'),
-      seasonNumber: nextNum,
-      seasonLabel: `Mùa ${nextNum}`,
-      club: save.managerProfile.currentClub || '',
-      leagueName: '',
+      seasonNumber: seasonContext.nextSeason.seasonNumber,
+      seasonLabel: seasonContext.nextSeason.seasonLabel,
+      club: seasonContext.nextSeason.club,
+      leagueName: seasonContext.nextSeason.leagueName || '',
       leaguePosition: '1st',
       played: 38,
       wins: 24,
@@ -467,22 +467,10 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
                     {trophies.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-canvas/60 px-5 py-3">
                         <span className="cv-kicker mr-1">DANH HIỆU MÙA NÀY</span>
-                        {trophies.map((tr) => (
-                          <div
-                            key={tr.id}
-                            className="inline-flex items-center gap-2 rounded-sm border border-line bg-surface py-1 pl-1.5 pr-3"
-                          >
-                            <TrophyLogo
-                              presetId={tr.presetId}
-                              name={tr.name}
-                              imageUrl={tr.imageUrl}
-                              size="xs"
-                            />
-                            <span className="text-xs font-semibold text-ink">
-                              {tr.name}
-                            </span>
-                          </div>
-                        ))}
+                        <SeasonAwardsCell
+                          trophies={trophies}
+                          variant="timeline"
+                        />
                       </div>
                     )}
 
@@ -577,21 +565,7 @@ export function ManagerDashboard({ save }: ManagerDashboardProps) {
                         </div>
                       </td>
                       <td className="px-3 py-3">
-                        {trophies.length > 0 ? (
-                          <div className="flex items-center gap-1">
-                            {trophies.map((tr) => (
-                              <TrophyLogo
-                                key={tr.id}
-                                presetId={tr.presetId}
-                                name={tr.name}
-                                imageUrl={tr.imageUrl}
-                                size="xs"
-                              />
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-ink-muted">—</span>
-                        )}
+                        <SeasonAwardsCell trophies={trophies} />
                       </td>
                       <td className="px-3 py-3">
                         <Badge

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Edit3, Flag, Globe, Shield } from 'lucide-react';
-import { getTrophyScope, useCareerStore } from '../../store';
+import {
+  getTrophyScope,
+  useCareerStore,
+  useCurrentSeasonContext,
+} from '../../store';
 import type {
   BalCareerSummary,
   CareerSave,
@@ -74,6 +78,11 @@ export function PlayerProfileCard({
     }
   }, [editing, save.playerProfile]);
 
+  const seasonContext = useCurrentSeasonContext(save);
+  const activeSeasonDisplay = seasonContext.hasSeasons
+    ? seasonContext.seasonLabel
+    : save.currentSeasonLabel;
+
   const profile = save.playerProfile;
   const nationalTeamDisplay =
     profile.nationalTeam?.trim() || profile.nationality?.trim() || '';
@@ -109,7 +118,7 @@ export function PlayerProfileCard({
             <div className="flex items-center justify-between gap-2">
               <span className="cv-kicker">
                 / PLAYER DOSSIER · {save.gameVersion}
-                {save.currentSeasonLabel ? ` · ${save.currentSeasonLabel}` : ''}
+                {activeSeasonDisplay ? ` · ${activeSeasonDisplay}` : ''}
               </span>
               <Badge tone="accent" className="font-mono font-semibold">
                 {profile.position}

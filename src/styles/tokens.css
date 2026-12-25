@@ -39,6 +39,11 @@
   --cv-gold-soft: #fffbeb;
   --cv-gold-border: #fde68a;
 
+  /* Distinct Individual Award Amber (Hairline Editorial Bronze/Amber) */
+  --cv-amber: #b45309;
+  --cv-amber-soft: #fffbeb;
+  --cv-amber-border: #d97706;
+
   --cv-silver: #475569;
   --cv-silver-soft: #f1f5f9;
 
@@ -109,6 +114,11 @@
   --cv-gold: #f59e0b;
   --cv-gold-soft: rgba(245, 158, 11, 0.12);
   --cv-gold-border: rgba(245, 158, 11, 0.3);
+
+  /* Distinct Individual Award Amber (Hairline Editorial Bronze/Amber) */
+  --cv-amber: #fbbf24;
+  --cv-amber-soft: rgba(245, 158, 11, 0.14);
+  --cv-amber-border: rgba(245, 158, 11, 0.5);
 
   --cv-silver: #cbd5e1;
   --cv-silver-soft: #1a1e26;

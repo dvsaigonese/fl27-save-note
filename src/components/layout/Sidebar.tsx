@@ -13,7 +13,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useAllGameVersions, useCareerStore } from '../../store';
+import {
+  getCurrentSeasonContext,
+  useAllGameVersions,
+  useCareerStore,
+} from '../../store';
 import type { CareerSave, GameMode, SaveStatus } from '../../types';
 import { Badge } from '../common/Badge';
 
@@ -88,6 +92,10 @@ export function Sidebar({
   const renderSaveRow = (save: CareerSave) => {
     const isActive = save.id === activeSaveId;
     const statusInfo = STATUS_DOT[save.status];
+    const seasonCtx = getCurrentSeasonContext(save);
+    const activeSeasonText = seasonCtx.hasSeasons
+      ? seasonCtx.seasonLabel
+      : save.currentSeasonLabel;
 
     return (
       <div
@@ -131,11 +139,11 @@ export function Sidebar({
             <span className="font-mono text-[10px] uppercase tracking-wider text-ink-secondary">
               {MODE_LABEL[save.mode]}
             </span>
-            {save.currentSeasonLabel && (
+            {activeSeasonText && (
               <>
                 <span className="text-ink-muted">·</span>
                 <span className="truncate text-[11px] text-ink-muted">
-                  {save.currentSeasonLabel}
+                  {activeSeasonText}
                 </span>
               </>
             )}

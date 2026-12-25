@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -22,7 +22,7 @@ import type {
   NationalTeamSeasonGroup,
 } from '../../types';
 import { Badge } from '../common/Badge';
-import { TrophyLogo } from '../common/TrophyLogo';
+import { SeasonAwardsCell } from '../common/SeasonAwardsCell';
 
 interface TotalsRowData {
   seasonsCount: number;
@@ -37,6 +37,7 @@ interface TotalsRowData {
 }
 
 interface BalSeasonsTableProps {
+  saveId: string;
   scope: CareerScopeFilter;
   onChangeScope: (scope: CareerScopeFilter) => void;
   clubItems: FilteredBalSeasonItem[];
@@ -66,6 +67,7 @@ interface BalSeasonsTableProps {
 }
 
 export function BalSeasonsTable({
+  saveId,
   scope,
   onChangeScope,
   clubItems,
@@ -86,18 +88,50 @@ export function BalSeasonsTable({
   onDeleteCompetition,
   onQuickLogForComp,
 }: BalSeasonsTableProps) {
+  // 100% collapsed by default on page load, reload, and save switches
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [collapsedNtIds, setCollapsedNtIds] = useState<Record<string, boolean>>(
+  const [isNtSectionOpen, setIsNtSectionOpen] = useState(false);
+  const [expandedNtIds, setExpandedNtIds] = useState<Record<string, boolean>>(
     {}
   );
+
+  useEffect(() => {
+    setExpandedIds({});
+    setIsNtSectionOpen(false);
+    setExpandedNtIds({});
+  }, [saveId]);
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const toggleNtExpand = (groupKey: string) => {
-    setCollapsedNtIds((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
+    setExpandedNtIds((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
   };
+
+  const clubAwardBreakdown = useMemo(() => {
+    const teamIds = new Set<string>();
+    const indIds = new Set<string>();
+    for (const item of clubItems) {
+      for (const tr of item.trophies) {
+        if (tr.category === 'individual') indIds.add(tr.id);
+        else teamIds.add(tr.id);
+      }
+    }
+    return { team: teamIds.size, individual: indIds.size };
+  }, [clubItems]);
+
+  const ntAwardBreakdown = useMemo(() => {
+    const teamIds = new Set<string>();
+    const indIds = new Set<string>();
+    for (const grp of nationalGroups) {
+      for (const tr of grp.trophies) {
+        if (tr.category === 'individual') indIds.add(tr.id);
+        else teamIds.add(tr.id);
+      }
+    }
+    return { team: teamIds.size, individual: indIds.size };
+  }, [nationalGroups]);
 
   const showClubSection =
     (scope === 'all' || scope === 'club') &&
@@ -170,7 +204,9 @@ export function BalSeasonsTable({
                   <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                     <th className="w-9 px-3 py-3" />
                     <th className="px-3 py-3 font-semibold">Mùa giải / CLB</th>
-                    <th className="px-3 py-3 font-semibold">Danh hiệu CLB</th>
+                    <th className="min-w-[230px] px-3 py-3 font-semibold">
+                      Danh hiệu CLB
+                    </th>
                     <th className="px-3 py-3 text-right font-semibold">Trận</th>
                     <th className="px-3 py-3 text-right font-semibold">Bàn</th>
                     <th className="px-3 py-3 text-right font-semibold">KT</th>
@@ -196,8 +232,7 @@ export function BalSeasonsTable({
                       ovrDelta,
                       hasMultipleClubStintsInSeason,
                     } = row;
-                    const isExpanded =
-                      isCompetitionFiltered || Boolean(expandedIds[season.id]);
+                    const isExpanded = Boolean(expandedIds[season.id]);
 
                     return (
                       <Fragment key={season.id}>
@@ -242,21 +277,10 @@ export function BalSeasonsTable({
                           </td>
 
                           <td className="px-3 py-3">
-                            {trophies.length > 0 ? (
-                              <div className="flex flex-wrap items-center gap-1">
-                                {trophies.map((tr) => (
-                                  <TrophyLogo
-                                    key={tr.id}
-                                    presetId={tr.presetId}
-                                    name={tr.name}
-                                    imageUrl={tr.imageUrl}
-                                    size="xs"
-                                  />
-                                ))}
-                              </div>
-                            ) : (
-                              <span className="text-ink-muted">—</span>
-                            )}
+                            <SeasonAwardsCell
+                              trophies={trophies}
+                              nationalTeamName={nationalTeamName}
+                            />
                           </td>
 
                           <td className="px-3 py-3 text-right font-mono text-ink">
@@ -483,7 +507,17 @@ export function BalSeasonsTable({
                       )
                     </td>
                     <td className="px-3 py-3 font-mono text-xs text-ink-secondary">
-                      {clubSummary.trophiesCount} cúp
+                      {clubAwardBreakdown.individual > 0 ? (
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span>{clubAwardBreakdown.team} cúp</span>
+                          <span className="text-line-strong">·</span>
+                          <span className="text-[var(--cv-amber)]">
+                            {clubAwardBreakdown.individual} cá nhân
+                          </span>
+                        </span>
+                      ) : (
+                        `${clubSummary.trophiesCount} cúp`
+                      )}
                     </td>
                     <td className="px-3 py-3 text-right font-mono">
                       {clubSummary.appearances}
@@ -520,9 +554,23 @@ export function BalSeasonsTable({
       {/* ==================== 02. NATIONAL TEAM CAREER TABLE ==================== */}
       {showNationalSection && (
         <section className="cv-card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas/60 px-5 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Flag className="h-3.5 w-3.5 text-accent" />
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 bg-canvas/60 px-5 py-3 transition-colors hover:bg-hover/40 ${
+              isNtSectionOpen ? 'border-b border-line' : ''
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setIsNtSectionOpen((prev) => !prev)}
+              aria-expanded={isNtSectionOpen}
+              className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
+            >
+              {isNtSectionOpen ? (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-accent" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+              )}
+              <Flag className="h-3.5 w-3.5 shrink-0 text-accent" />
               <span className="cv-kicker">
                 / {scope === 'national' ? '01' : '02'} · INTERNATIONAL CAREER ·
                 SỰ NGHIỆP ĐỘI TUYỂN QUỐC GIA
@@ -530,16 +578,29 @@ export function BalSeasonsTable({
               <Badge tone="accent" className="font-mono text-[10px]">
                 {nationalTeamName}
               </Badge>
-            </div>
+
+              {!isNtSectionOpen && (
+                <span className="cv-num ml-1 font-mono text-[11px] text-ink-muted">
+                  {nationalGroups.length > 0
+                    ? `${nationalTotals.seasonsCount} mùa · ${nationalTotals.appearances} trận · ${nationalTotals.goals}B · ${nationalTotals.assists}KT${
+                        nationalTotals.trophiesCount > 0
+                          ? ` · ${nationalTotals.trophiesCount} danh hiệu`
+                          : ''
+                      }`
+                    : 'Chưa có giải đấu'}
+                </span>
+              )}
+            </button>
 
             <div className="flex items-center gap-2">
               {!showClubSection && renderScopeSubTabs()}
               {hasAnySeasons && latestSeason && (
                 <button
                   type="button"
-                  onClick={() =>
-                    onAddCompetition(latestSeason, 'National Team')
-                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAddCompetition(latestSeason, 'National Team');
+                  }}
                   className="cv-btn cv-btn-secondary py-1 text-xs"
                 >
                   <Plus className="h-3 w-3 text-accent" />
@@ -549,296 +610,297 @@ export function BalSeasonsTable({
             </div>
           </div>
 
-          {nationalGroups.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-ink-muted">
-              <span>
-                Chưa có thống kê giải đấu cấp Đội tuyển Quốc gia (nhóm{' '}
-                <code className="rounded bg-elevated px-1 py-0.5 font-mono text-[11px] text-ink">
-                  National Team
-                </code>
-                ).
-              </span>
-              {latestSeason && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onAddCompetition(latestSeason, 'National Team')
-                  }
-                  className="font-mono text-xs font-semibold text-accent hover:underline"
-                >
-                  + Thêm giải ĐTQG đầu tiên
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="cv-num w-full min-w-[800px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                    <th className="w-9 px-3 py-3" />
-                    <th className="px-3 py-3 font-semibold">
-                      Mùa giải / Đội tuyển
-                    </th>
-                    <th className="px-3 py-3 font-semibold">Danh hiệu ĐTQG</th>
-                    <th className="px-3 py-3 text-right font-semibold">Trận</th>
-                    <th className="px-3 py-3 text-right font-semibold">Bàn</th>
-                    <th className="px-3 py-3 text-right font-semibold">KT</th>
-                    <th className="px-3 py-3 text-right font-semibold">
-                      G+A/Trận
-                    </th>
-                    <th className="px-3 py-3 text-right font-semibold">
-                      Điểm TB
-                    </th>
-                    <th className="w-24 px-3 py-3 text-right font-semibold">
-                      Thao tác
-                    </th>
-                  </tr>
-                </thead>
+          {isNtSectionOpen &&
+            (nationalGroups.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-ink-muted">
+                <span>
+                  Chưa có thống kê giải đấu cấp Đội tuyển Quốc gia (nhóm{' '}
+                  <code className="rounded bg-elevated px-1 py-0.5 font-mono text-[11px] text-ink">
+                    National Team
+                  </code>
+                  ).
+                </span>
+                {latestSeason && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAddCompetition(latestSeason, 'National Team')
+                    }
+                    className="font-mono text-xs font-semibold text-accent hover:underline"
+                  >
+                    + Thêm giải ĐTQG đầu tiên
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="cv-num w-full min-w-[800px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      <th className="w-9 px-3 py-3" />
+                      <th className="px-3 py-3 font-semibold">
+                        Mùa giải / Đội tuyển
+                      </th>
+                      <th className="min-w-[200px] px-3 py-3 font-semibold">
+                        Danh hiệu ĐTQG
+                      </th>
+                      <th className="px-3 py-3 text-right font-semibold">Trận</th>
+                      <th className="px-3 py-3 text-right font-semibold">Bàn</th>
+                      <th className="px-3 py-3 text-right font-semibold">KT</th>
+                      <th className="px-3 py-3 text-right font-semibold">
+                        G+A/Trận
+                      </th>
+                      <th className="px-3 py-3 text-right font-semibold">
+                        Điểm TB
+                      </th>
+                      <th className="w-24 px-3 py-3 text-right font-semibold">
+                        Thao tác
+                      </th>
+                    </tr>
+                  </thead>
 
-                <tbody className="divide-y divide-line">
-                  {nationalGroups.map((group) => {
-                    // Expanded by default so international tournaments are immediately visible
-                    const isExpanded = !collapsedNtIds[group.groupKey];
+                  <tbody className="divide-y divide-line">
+                    {nationalGroups.map((group) => {
+                      const isExpanded = Boolean(expandedNtIds[group.groupKey]);
 
-                    return (
-                      <Fragment key={group.groupKey}>
-                        <tr className="transition-colors hover:bg-hover/50">
-                          <td className="px-3 py-3">
-                            <button
-                              type="button"
-                              onClick={() => toggleNtExpand(group.groupKey)}
-                              className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
-                              aria-label="Mở rộng giải ĐTQG"
-                            >
-                              {isExpanded ? (
-                                <ChevronDown className="h-3.5 w-3.5 text-accent" />
-                              ) : (
-                                <ChevronRight className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          </td>
+                      return (
+                        <Fragment key={group.groupKey}>
+                          <tr className="transition-colors hover:bg-hover/50">
+                            <td className="px-3 py-3">
+                              <button
+                                type="button"
+                                onClick={() => toggleNtExpand(group.groupKey)}
+                                className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
+                                aria-label="Mở rộng giải ĐTQG"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5 text-accent" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            </td>
 
-                          <td className="px-3 py-3">
-                            <div className="font-semibold text-ink">
-                              {group.seasonLabel}
-                            </div>
-                            <div className="mt-0.5 text-[11px] text-accent">
-                              {nationalTeamName}
-                              <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
-                                ({group.competitions.length} giải quốc tế)
-                              </span>
-                            </div>
-                          </td>
-
-                          <td className="px-3 py-3">
-                            {group.trophies.length > 0 ? (
-                              <div className="flex flex-wrap items-center gap-1">
-                                {group.trophies.map((tr) => (
-                                  <TrophyLogo
-                                    key={tr.id}
-                                    presetId={tr.presetId}
-                                    name={tr.name}
-                                    imageUrl={tr.imageUrl}
-                                    size="xs"
-                                  />
-                                ))}
+                            <td className="px-3 py-3">
+                              <div className="font-semibold text-ink">
+                                {group.seasonLabel}
                               </div>
-                            ) : (
-                              <span className="text-ink-muted">—</span>
-                            )}
-                          </td>
-
-                          <td className="px-3 py-3 text-right font-mono text-ink">
-                            {group.appearances}
-                          </td>
-                          <td className="px-3 py-3 text-right font-mono font-semibold text-ink">
-                            {group.goals}
-                          </td>
-                          <td className="px-3 py-3 text-right font-mono text-ink-secondary">
-                            {group.assists}
-                          </td>
-                          <td className="px-3 py-3 text-right font-mono font-semibold text-accent">
-                            {group.gaPerMatch.toFixed(2)}
-                          </td>
-                          <td className="px-3 py-3 text-right font-mono text-ink">
-                            {group.avgRating > 0
-                              ? group.avgRating.toFixed(2)
-                              : '—'}
-                          </td>
-                          <td className="px-3 py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onAddCompetition(
-                                  group.canonicalSeason,
-                                  'National Team'
-                                )
-                              }
-                              title="Thêm giải ĐTQG vào mùa này"
-                              className="rounded p-1.5 text-ink-muted hover:bg-surface hover:text-accent"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-
-                        {isExpanded && (
-                          <tr className="bg-canvas/70">
-                            <td colSpan={9} className="px-6 py-3">
-                              <div className="overflow-hidden rounded-sm border border-line bg-surface">
-                                <table className="w-full text-left text-xs">
-                                  <thead>
-                                    <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                                      <th className="px-3 py-1.5">
-                                        Giải đấu Quốc tế
-                                      </th>
-                                      <th className="px-3 py-1.5 text-right">
-                                        Trận
-                                      </th>
-                                      <th className="px-3 py-1.5 text-right">
-                                        Bàn
-                                      </th>
-                                      <th className="px-3 py-1.5 text-right">
-                                        KT
-                                      </th>
-                                      <th className="px-3 py-1.5 text-right">
-                                        G+A
-                                      </th>
-                                      <th className="px-3 py-1.5 text-right">
-                                        TB
-                                      </th>
-                                      <th className="px-3 py-1.5">Ghi chú</th>
-                                      <th className="w-24 px-3 py-1.5 text-right" />
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-line/60">
-                                    {group.competitions.map((row) => (
-                                      <tr
-                                        key={row.computed.comp.id}
-                                        className="hover:bg-hover/40"
-                                      >
-                                        <td className="px-3 py-2 font-medium text-ink">
-                                          <span>{row.computed.comp.name}</span>
-                                          {row.computed.loggedMatches > 0 && (
-                                            <span
-                                              className="cv-num ml-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent"
-                                              title={`Nền: ${row.computed.baseline.matches} trận + Match Log: ${row.computed.loggedMatches} trận`}
-                                            >
-                                              +{row.computed.loggedMatches} log
-                                            </span>
-                                          )}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono">
-                                          {row.computed.appearances}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
-                                          {row.computed.goals}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono text-ink-secondary">
-                                          {row.computed.assists}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono font-semibold text-accent">
-                                          {row.computed.totalGA}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono">
-                                          {row.computed.avgRating > 0
-                                            ? row.computed.avgRating.toFixed(2)
-                                            : '—'}
-                                        </td>
-                                        <td className="max-w-[220px] truncate px-3 py-2 text-ink-muted">
-                                          {row.computed.comp.notes || '—'}
-                                        </td>
-                                        <td className="px-3 py-2 text-right">
-                                          <div className="inline-flex items-center gap-0.5">
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onQuickLogForComp(
-                                                  row.seasonId,
-                                                  row.computed.comp.id,
-                                                  'national'
-                                                )
-                                              }
-                                              className="rounded p-1 text-ink-muted hover:bg-accent-soft hover:text-accent"
-                                              title="Ghi nhanh 1 trận ĐTQG"
-                                            >
-                                              <Zap className="h-3 w-3" />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onEditCompetition(
-                                                  row.seasonRef,
-                                                  row.computed.comp
-                                                )
-                                              }
-                                              className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
-                                              title="Sửa giải đấu"
-                                            >
-                                              <Edit2 className="h-3 w-3" />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                onDeleteCompetition(
-                                                  row.seasonRef,
-                                                  row.computed.comp.id
-                                                )
-                                              }
-                                              className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                                              title="Xóa giải đấu"
-                                            >
-                                              <Trash2 className="h-3 w-3" />
-                                            </button>
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
+                              <div className="mt-0.5 text-[11px] text-accent">
+                                {nationalTeamName}
+                                <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                                  ({group.competitions.length} giải quốc tế)
+                                </span>
                               </div>
                             </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
 
-                <tfoot>
-                  <tr className="border-t-2 border-line-strong bg-canvas font-semibold text-ink">
-                    <td className="px-3 py-3" />
-                    <td className="px-3 py-3 font-mono text-[11px] uppercase tracking-wider">
-                      Tổng Đội tuyển QG ({nationalTotals.seasonsCount} mùa)
-                    </td>
-                    <td className="px-3 py-3 font-mono text-xs text-ink-secondary">
-                      {nationalTotals.trophiesCount} cúp
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono">
-                      {nationalTotals.appearances}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono">
-                      {nationalTotals.goals}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-ink-secondary">
-                      {nationalTotals.assists}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-accent">
-                      {nationalTotals.gaPerMatch.toFixed(2)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono">
-                      {nationalTotals.avgRating > 0
-                        ? nationalTotals.avgRating.toFixed(2)
-                        : '—'}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-[11px] text-ink-muted">
-                      {nationalTotals.totalGA} G+A
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
+                            <td className="px-3 py-3">
+                              <SeasonAwardsCell
+                                trophies={group.trophies}
+                                nationalTeamName={nationalTeamName}
+                              />
+                            </td>
+
+                            <td className="px-3 py-3 text-right font-mono text-ink">
+                              {group.appearances}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono font-semibold text-ink">
+                              {group.goals}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono text-ink-secondary">
+                              {group.assists}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono font-semibold text-accent">
+                              {group.gaPerMatch.toFixed(2)}
+                            </td>
+                            <td className="px-3 py-3 text-right font-mono text-ink">
+                              {group.avgRating > 0
+                                ? group.avgRating.toFixed(2)
+                                : '—'}
+                            </td>
+                            <td className="px-3 py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onAddCompetition(
+                                    group.canonicalSeason,
+                                    'National Team'
+                                  )
+                                }
+                                title="Thêm giải ĐTQG vào mùa này"
+                                className="rounded p-1.5 text-ink-muted hover:bg-surface hover:text-accent"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+
+                          {isExpanded && (
+                            <tr className="bg-canvas/70">
+                              <td colSpan={9} className="px-6 py-3">
+                                <div className="overflow-hidden rounded-sm border border-line bg-surface">
+                                  <table className="w-full text-left text-xs">
+                                    <thead>
+                                      <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                                        <th className="px-3 py-1.5">
+                                          Giải đấu Quốc tế
+                                        </th>
+                                        <th className="px-3 py-1.5 text-right">
+                                          Trận
+                                        </th>
+                                        <th className="px-3 py-1.5 text-right">
+                                          Bàn
+                                        </th>
+                                        <th className="px-3 py-1.5 text-right">
+                                          KT
+                                        </th>
+                                        <th className="px-3 py-1.5 text-right">
+                                          G+A
+                                        </th>
+                                        <th className="px-3 py-1.5 text-right">
+                                          TB
+                                        </th>
+                                        <th className="px-3 py-1.5">Ghi chú</th>
+                                        <th className="w-24 px-3 py-1.5 text-right" />
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-line/60">
+                                      {group.competitions.map((row) => (
+                                        <tr
+                                          key={row.computed.comp.id}
+                                          className="hover:bg-hover/40"
+                                        >
+                                          <td className="px-3 py-2 font-medium text-ink">
+                                            <span>{row.computed.comp.name}</span>
+                                            {row.computed.loggedMatches > 0 && (
+                                              <span
+                                                className="cv-num ml-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent"
+                                                title={`Nền: ${row.computed.baseline.matches} trận + Match Log: ${row.computed.loggedMatches} trận`}
+                                              >
+                                                +{row.computed.loggedMatches} log
+                                              </span>
+                                            )}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-mono">
+                                            {row.computed.appearances}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
+                                            {row.computed.goals}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-mono text-ink-secondary">
+                                            {row.computed.assists}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-mono font-semibold text-accent">
+                                            {row.computed.totalGA}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-mono">
+                                            {row.computed.avgRating > 0
+                                              ? row.computed.avgRating.toFixed(2)
+                                              : '—'}
+                                          </td>
+                                          <td className="max-w-[220px] truncate px-3 py-2 text-ink-muted">
+                                            {row.computed.comp.notes || '—'}
+                                          </td>
+                                          <td className="px-3 py-2 text-right">
+                                            <div className="inline-flex items-center gap-0.5">
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  onQuickLogForComp(
+                                                    row.seasonId,
+                                                    row.computed.comp.id,
+                                                    'national'
+                                                  )
+                                                }
+                                                className="rounded p-1 text-ink-muted hover:bg-accent-soft hover:text-accent"
+                                                title="Ghi nhanh 1 trận ĐTQG"
+                                              >
+                                                <Zap className="h-3 w-3" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  onEditCompetition(
+                                                    row.seasonRef,
+                                                    row.computed.comp
+                                                  )
+                                                }
+                                                className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                                                title="Sửa giải đấu"
+                                              >
+                                                <Edit2 className="h-3 w-3" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  onDeleteCompetition(
+                                                    row.seasonRef,
+                                                    row.computed.comp.id
+                                                  )
+                                                }
+                                                className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                                                title="Xóa giải đấu"
+                                              >
+                                                <Trash2 className="h-3 w-3" />
+                                              </button>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+
+                  <tfoot>
+                    <tr className="border-t-2 border-line-strong bg-canvas font-semibold text-ink">
+                      <td className="px-3 py-3" />
+                      <td className="px-3 py-3 font-mono text-[11px] uppercase tracking-wider">
+                        Tổng Đội tuyển QG ({nationalTotals.seasonsCount} mùa)
+                      </td>
+                      <td className="px-3 py-3 font-mono text-xs text-ink-secondary">
+                        {ntAwardBreakdown.individual > 0 ? (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span>{ntAwardBreakdown.team} cúp</span>
+                            <span className="text-line-strong">·</span>
+                            <span className="text-[var(--cv-amber)]">
+                              {ntAwardBreakdown.individual} cá nhân
+                            </span>
+                          </span>
+                        ) : (
+                          `${nationalTotals.trophiesCount} cúp`
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono">
+                        {nationalTotals.appearances}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono">
+                        {nationalTotals.goals}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-ink-secondary">
+                        {nationalTotals.assists}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-accent">
+                        {nationalTotals.gaPerMatch.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono">
+                        {nationalTotals.avgRating > 0
+                          ? nationalTotals.avgRating.toFixed(2)
+                          : '—'}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-[11px] text-ink-muted">
+                        {nationalTotals.totalGA} G+A
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            ))}
         </section>
       )}
 

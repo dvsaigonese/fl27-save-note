@@ -5,7 +5,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { createId, useCareerStore } from '../../store';
+import { createId, useCareerStore, useCurrentSeasonContext } from '../../store';
 import type {
   CareerSave,
   MilestoneCategory,
@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 import { Badge, type BadgeTone } from '../common/Badge';
 import { Modal } from '../common/Modal';
+import { SeasonCombobox } from '../common/SeasonCombobox';
 
 interface TransfersTimelineProps {
   save: CareerSave;
@@ -51,6 +52,8 @@ export function TransfersTimeline({
   const upsertMilestone = useCareerStore((s) => s.upsertMilestone);
   const deleteMilestone = useCareerStore((s) => s.deleteMilestone);
 
+  const seasonContext = useCurrentSeasonContext(save);
+
   const [transferForm, setTransferForm] = useState<TransferRecord | null>(null);
   const [milestoneForm, setMilestoneForm] = useState<TimelineMilestone | null>(
     null
@@ -59,9 +62,9 @@ export function TransfersTimeline({
   const openNewTransfer = () => {
     setTransferForm({
       id: createId('tr'),
-      seasonLabel: save.currentSeasonLabel || 'Mùa 3',
+      seasonLabel: seasonContext.seasonLabel,
       dateLabel: '',
-      fromClub: save.playerProfile.currentClub || '',
+      fromClub: seasonContext.currentClub,
       toClub: '',
       type: 'Permanent',
       fee: '',
@@ -72,7 +75,7 @@ export function TransfersTimeline({
   const openNewMilestone = () => {
     setMilestoneForm({
       id: createId('ms'),
-      dateLabel: save.currentSeasonLabel || 'Mùa 3',
+      dateLabel: seasonContext.seasonLabel,
       title: '',
       category: 'Trophy',
       description: '',
@@ -301,18 +304,22 @@ export function TransfersTimeline({
                 <label className="mb-1 block text-xs font-medium text-ink-secondary">
                   Mùa giải *
                 </label>
-                <input
-                  type="text"
+                <SeasonCombobox
                   required
-                  className="cv-input"
                   value={transferForm.seasonLabel}
-                  onChange={(e) =>
+                  options={seasonContext.uniqueSeasonOptions}
+                  ariaLabel="Mùa giải chuyển nhượng"
+                  placeholder={`VD: ${seasonContext.seasonLabel}`}
+                  onChange={(nextLabel, matched) =>
                     setTransferForm({
                       ...transferForm,
-                      seasonLabel: e.target.value,
+                      seasonLabel: nextLabel,
+                      fromClub:
+                        matched?.club && !transferForm.toClub
+                          ? matched.club
+                          : transferForm.fromClub,
                     })
                   }
-                  placeholder="VD: Mùa 3 (2028/29)"
                 />
               </div>
               <div>
@@ -456,18 +463,18 @@ export function TransfersTimeline({
                 <label className="mb-1 block text-xs font-medium text-ink-secondary">
                   Mốc thời gian / Mùa giải *
                 </label>
-                <input
-                  type="text"
+                <SeasonCombobox
                   required
-                  className="cv-input"
                   value={milestoneForm.dateLabel}
-                  onChange={(e) =>
+                  options={seasonContext.uniqueSeasonOptions}
+                  ariaLabel="Mốc thời gian hoặc mùa giải"
+                  placeholder={`VD: ${seasonContext.seasonLabel}`}
+                  onChange={(nextLabel) =>
                     setMilestoneForm({
                       ...milestoneForm,
-                      dateLabel: e.target.value,
+                      dateLabel: nextLabel,
                     })
                   }
-                  placeholder="VD: Tháng 5/2028 — Mùa 2"
                 />
               </div>
               <div>

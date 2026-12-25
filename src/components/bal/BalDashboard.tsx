@@ -14,6 +14,7 @@ import {
   sortBalSeasonsChrono,
   syncCompetitionTotals,
   useCareerStore,
+  useCurrentSeasonContext,
   type BalFilterState,
   type FilteredBalSummary,
 } from '../../store';
@@ -120,10 +121,9 @@ export function BalDashboard({ save }: BalDashboardProps) {
     comp: CompetitionStat;
   } | null>(null);
 
-  const nationalTeamName =
-    save.playerProfile.nationalTeam?.trim() ||
-    save.playerProfile.nationality?.trim() ||
-    'Đội tuyển QG';
+  const seasonContext = useCurrentSeasonContext(save);
+
+  const nationalTeamName = seasonContext.nationalTeam || 'Đội tuyển QG';
 
   const sortedSeasons = useMemo(
     () => sortBalSeasonsChrono(save.balSeasons),
@@ -328,20 +328,18 @@ export function BalDashboard({ save }: BalDashboardProps) {
 
   // Handlers
   const openNewSeason = () => {
-    const nextNum =
-      save.balSeasons.reduce((max, s) => Math.max(max, s.seasonNumber), 0) + 1;
     setSeasonForm({
       isNew: true,
       record: {
         id: createId('bal_s'),
-        seasonNumber: nextNum,
-        seasonLabel: `Mùa ${nextNum}`,
-        club: save.playerProfile.currentClub || '',
+        seasonNumber: seasonContext.nextSeason.seasonNumber,
+        seasonLabel: seasonContext.nextSeason.seasonLabel,
+        club: seasonContext.nextSeason.club,
         appearances: 0,
         goals: 0,
         assists: 0,
         avgRating: 0,
-        endOvr: save.playerProfile.currentOvr || 75,
+        endOvr: seasonContext.nextSeason.endOvr,
         notes: '',
         competitions: [],
       },
@@ -357,7 +355,7 @@ export function BalDashboard({ save }: BalDashboardProps) {
         seasonNumber: latestSeason.seasonNumber,
         seasonLabel: latestSeason.seasonLabel,
         club: '',
-        endOvr: save.playerProfile.currentOvr || latestSeason.endOvr,
+        endOvr: seasonContext.latestOvr,
         notes: `Chuyển CLB giữa ${latestSeason.seasonLabel}`,
       },
     });
@@ -606,11 +604,11 @@ export function BalDashboard({ save }: BalDashboardProps) {
         />
       ) : viewMode === 'timeline' ? (
         <BalTimelineView
+          saveId={save.id}
           scope={careerScope}
           items={clubFilteredItems}
           nationalGroups={nationalGroups}
           nationalTeamName={nationalTeamName}
-          isCompetitionFiltered={filter.competition !== 'ALL'}
           onEditSeason={(s) => setSeasonForm({ isNew: false, record: { ...s } })}
           onDeleteSeason={handleDeleteSeason}
           onAddCompetition={openNewCompetition}
@@ -621,6 +619,7 @@ export function BalDashboard({ save }: BalDashboardProps) {
         />
       ) : (
         <BalSeasonsTable
+          saveId={save.id}
           scope={careerScope}
           onChangeScope={handleChangeScope}
           clubItems={clubFilteredItems}
@@ -947,6 +946,39 @@ export function BalDashboard({ save }: BalDashboardProps) {
               </div>
             )}
 
+            {!compModalState.originalComp && sortedSeasons.length > 0 && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-ink-secondary">
+                  Mùa giải áp dụng
+                </label>
+                <select
+                  className="cv-input"
+                  value={compModalState.seasonId}
+                  onChange={(e) => {
+                    const nextSeason = sortedSeasons.find(
+                      (s) => s.id === e.target.value
+                    );
+                    if (!nextSeason) return;
+                    setCompModalState({
+                      ...compModalState,
+                      seasonId: nextSeason.id,
+                      seasonLabel: nextSeason.seasonLabel,
+                    });
+                  }}
+                >
+                  {[...sortedSeasons].reverse().map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.seasonLabel}
+                      {s.club ? ` — ${s.club}` : ''}
+                      {s.id === seasonContext.latestSeasonId
+                        ? ' (Mùa hiện tại)'
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-ink-secondary">
@@ -955,15 +987,29 @@ export function BalDashboard({ save }: BalDashboardProps) {
                 <select
                   className="cv-input"
                   value={compModalState.comp.type}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextType = e.target.value as CompetitionType;
+                    const currName = compModalState.comp.name.trim();
+                    const isDefaultPlaceholder =
+                      !currName ||
+                      currName === 'Giải VĐQG' ||
+                      currName === 'World Cup Qualifiers';
+                    const nextName =
+                      !compModalState.originalComp && isDefaultPlaceholder
+                        ? nextType === 'National Team'
+                          ? 'World Cup Qualifiers'
+                          : 'Giải VĐQG'
+                        : compModalState.comp.name;
+
                     setCompModalState({
                       ...compModalState,
                       comp: {
                         ...compModalState.comp,
-                        type: e.target.value as CompetitionType,
+                        type: nextType,
+                        name: nextName,
                       },
-                    })
-                  }
+                    });
+                  }}
                 >
                   {COMP_TYPES.map((t) => (
                     <option key={t.id} value={t.id}>

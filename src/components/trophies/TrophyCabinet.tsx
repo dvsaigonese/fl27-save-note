@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Edit2,
   Plus,
@@ -11,6 +11,7 @@ import {
   groupTrophies,
   useAllTrophyPresets,
   useCareerStore,
+  useCurrentSeasonContext,
 } from '../../store';
 import type {
   CareerSave,
@@ -18,11 +19,13 @@ import type {
   GroupedTrophy,
   TrophyAward,
   TrophyCategory,
+  TrophyPreset,
 } from '../../types';
 import { Badge } from '../common/Badge';
 import { EmptyState } from '../common/EmptyState';
 import { ImageUploadField } from '../common/ImageUploadField';
 import { Modal } from '../common/Modal';
+import { SeasonCombobox } from '../common/SeasonCombobox';
 import { TrophyLogo } from '../common/TrophyLogo';
 
 interface TrophyCabinetProps {
@@ -50,8 +53,15 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     );
   }, [grouped, selectedGroupKey]);
 
+  const seasonContext = useCurrentSeasonContext(save);
+
   // Add / Edit Award Modal State
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    setModalOpen(false);
+    setSelectedGroupKey(null);
+  }, [save.id]);
   const [editingAwardId, setEditingAwardId] = useState<string | null>(null);
   const [sourceMode, setSourceMode] = useState<'preset' | 'custom'>('preset');
   const [category, setCategory] = useState<TrophyCategory>('team');
@@ -62,38 +72,91 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
     undefined
   );
   const [saveAsPreset, setSaveAsPreset] = useState(true);
-  const [seasonLabel, setSeasonLabel] = useState(
-    save.currentSeasonLabel || 'Mùa 3'
-  );
-  const defaultClub =
-    save.mode === 'MANAGER'
-      ? save.managerProfile.currentClub
-      : save.mode === 'CUSTOM'
-        ? save.customProfile.clubOrTeam
-        : save.playerProfile.currentClub;
-
-  const [club, setClub] = useState(defaultClub);
+  const [seasonLabel, setSeasonLabel] = useState(seasonContext.seasonLabel);
+  const [club, setClub] = useState(seasonContext.currentClub);
   const [trophyScope, setTrophyScope] = useState<'auto' | CareerScope>('auto');
   const [notes, setNotes] = useState('');
 
-  const nationalTeamName =
-    save.playerProfile.nationalTeam?.trim() ||
-    save.playerProfile.nationality?.trim() ||
-    '';
+  const nationalTeamName = seasonContext.nationalTeam;
+
+  const inferScopeForPreset = (preset?: TrophyPreset): CareerScope => {
+    if (!preset) return 'club';
+    return getTrophyScope(
+      {
+        id: 'tmp',
+        presetId: preset.id,
+        name: preset.name,
+        category: preset.category,
+        seasonLabel: '',
+        club: '',
+      },
+      nationalTeamName
+    );
+  };
+
+  const resolveAutoClub = (
+    targetScope: 'auto' | CareerScope,
+    targetSeasonLabel: string,
+    presetOverride?: TrophyPreset
+  ): string => {
+    const clubForSeason =
+      seasonContext.getClubForSeasonLabel(targetSeasonLabel) ||
+      seasonContext.currentClub;
+
+    if (targetScope === 'national') {
+      return nationalTeamName || clubForSeason;
+    }
+    if (targetScope === 'club') {
+      return clubForSeason;
+    }
+
+    // Auto-detect based on selected preset or custom name
+    const activePreset =
+      presetOverride ??
+      (sourceMode === 'preset'
+        ? allPresets.find((p) => p.id === selectedPresetId)
+        : undefined);
+    const detected = activePreset
+      ? inferScopeForPreset(activePreset)
+      : getTrophyScope(
+          {
+            id: 'tmp',
+            name: customName,
+            category,
+            seasonLabel: targetSeasonLabel,
+            club: '',
+          },
+          nationalTeamName
+        );
+    return detected === 'national'
+      ? nationalTeamName || clubForSeason
+      : clubForSeason;
+  };
 
   const openAddModal = (
     cat: TrophyCategory = 'team',
     prefillGroup?: GroupedTrophy
   ) => {
+    const initSeason = seasonContext.seasonLabel;
     setEditingAwardId(null);
     setCategory(cat);
     setPresetQuery('');
-    setSeasonLabel(save.currentSeasonLabel || 'Mùa 3');
-    setClub(defaultClub || '');
-    setTrophyScope('auto');
+    setSeasonLabel(initSeason);
     setNotes('');
 
+    let nextScope: 'auto' | CareerScope = 'auto';
+    let nextClub = seasonContext.currentClub;
+
     if (prefillGroup) {
+      const sampleAward = prefillGroup.awards[0];
+      const prefillDetectedScope = sampleAward
+        ? getTrophyScope(sampleAward, nationalTeamName)
+        : 'club';
+      if (prefillDetectedScope === 'national' && nationalTeamName) {
+        nextScope = 'national';
+        nextClub = nationalTeamName;
+      }
+
       if (prefillGroup.presetId) {
         setSourceMode('preset');
         setSelectedPresetId(prefillGroup.presetId);
@@ -111,8 +174,13 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
       setCustomName('');
       setCustomImageUrl(undefined);
       setSaveAsPreset(true);
+      if (firstPreset && inferScopeForPreset(firstPreset) === 'national' && nationalTeamName) {
+        nextClub = nationalTeamName;
+      }
     }
 
+    setTrophyScope(nextScope);
+    setClub(nextClub);
     setModalOpen(true);
   };
 
@@ -578,7 +646,12 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                       const first = allPresets.find(
                         (p) => p.category === tab.id
                       );
-                      if (first) setSelectedPresetId(first.id);
+                      if (first) {
+                        setSelectedPresetId(first.id);
+                        if (!editingAwardId && trophyScope === 'auto') {
+                          setClub(resolveAutoClub('auto', seasonLabel, first));
+                        }
+                      }
                     }}
                     className={`rounded-sm border px-3 py-2 text-xs font-semibold transition-colors ${
                       category === tab.id
@@ -643,7 +716,14 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                     <button
                       key={preset.id}
                       type="button"
-                      onClick={() => setSelectedPresetId(preset.id)}
+                      onClick={() => {
+                        setSelectedPresetId(preset.id);
+                        if (!editingAwardId && trophyScope === 'auto') {
+                          setClub(
+                            resolveAutoClub('auto', seasonLabel, preset)
+                          );
+                        }
+                      }}
                       className={`flex items-center gap-2.5 rounded-sm border px-2.5 py-2 text-left text-xs transition-colors ${
                         active
                           ? 'border-accent bg-accent-soft text-ink font-semibold'
@@ -718,13 +798,25 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
               <label className="mb-1 block text-xs font-medium text-ink-secondary">
                 Mùa giải vô địch *
               </label>
-              <input
-                type="text"
-                required
-                className="cv-input"
+              <SeasonCombobox
                 value={seasonLabel}
-                onChange={(e) => setSeasonLabel(e.target.value)}
-                placeholder="VD: Mùa 2 (2027/28)"
+                options={seasonContext.uniqueSeasonOptions}
+                required
+                ariaLabel="Mùa giải vô địch"
+                placeholder={`VD: ${seasonContext.seasonLabel}`}
+                onChange={(nextLabel, matched) => {
+                  setSeasonLabel(nextLabel);
+                  if (trophyScope !== 'national') {
+                    const resolvedClub =
+                      matched?.club ||
+                      (matched
+                        ? seasonContext.currentClub
+                        : undefined);
+                    if (resolvedClub) {
+                      setClub(resolvedClub);
+                    }
+                  }
+                }}
               />
             </div>
             <div>
@@ -737,7 +829,11 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                 className="cv-input"
                 value={club}
                 onChange={(e) => setClub(e.target.value)}
-                placeholder="VD: AC Milan, ĐT Việt Nam..."
+                placeholder={
+                  trophyScope === 'national'
+                    ? `VD: ${nationalTeamName || 'ĐT Việt Nam'}`
+                    : `VD: ${seasonContext.currentClub || 'Hull City'}, ĐT Việt Nam...`
+                }
               />
             </div>
           </div>
@@ -759,8 +855,9 @@ export function TrophyCabinet({ save }: TrophyCabinetProps) {
                   type="button"
                   onClick={() => {
                     setTrophyScope(opt.id);
-                    if (opt.id === 'national' && nationalTeamName) {
-                      setClub(nationalTeamName);
+                    const nextClub = resolveAutoClub(opt.id, seasonLabel);
+                    if (nextClub) {
+                      setClub(nextClub);
                     }
                   }}
                   className={`rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors ${

@@ -16,6 +16,7 @@ import {
   inferCompetitionTypeFromName,
   sortBalSeasonsChrono,
   useCareerStore,
+  useCurrentSeasonContext,
 } from '../../store';
 import type {
   CareerSave,
@@ -73,6 +74,8 @@ export function QuickMatchLogModal({ save }: QuickMatchLogModalProps) {
   const closeQuickLogModal = useCareerStore((s) => s.closeQuickLogModal);
   const logBalMatch = useCareerStore((s) => s.logBalMatch);
 
+  const seasonContext = useCurrentSeasonContext(save);
+
   const sortedSeasons = useMemo(
     () => sortBalSeasonsChrono(save.balSeasons),
     [save.balSeasons]
@@ -80,10 +83,7 @@ export function QuickMatchLogModal({ save }: QuickMatchLogModalProps) {
   const latestSeason = sortedSeasons[sortedSeasons.length - 1] ?? null;
 
   const recentOpponents = useMemo(() => extractUniqueOpponents(save), [save]);
-  const nationalTeamName =
-    save.playerProfile.nationalTeam?.trim() ||
-    save.playerProfile.nationality?.trim() ||
-    'Đội tuyển QG';
+  const nationalTeamName = seasonContext.nationalTeam || 'Đội tuyển QG';
 
   const [seasonId, setSeasonId] = useState<string>('');
   const [scope, setScope] = useState<CareerScope>('club');
@@ -320,14 +320,6 @@ export function QuickMatchLogModal({ save }: QuickMatchLogModalProps) {
     closeQuickLogModal();
   };
 
-  const seasonLabelCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const s of sortedSeasons) {
-      counts.set(s.seasonLabel, (counts.get(s.seasonLabel) ?? 0) + 1);
-    }
-    return counts;
-  }, [sortedSeasons]);
-
   return (
     <Modal
       open={quickLogModal.open}
@@ -377,20 +369,19 @@ export function QuickMatchLogModal({ save }: QuickMatchLogModalProps) {
                 onChange={(e) => setSeasonId(e.target.value)}
               >
                 {[...sortedSeasons].reverse().map((s) => {
-                  const dup = (seasonLabelCounts.get(s.seasonLabel) ?? 0) > 1;
+                  const isCurrent = s.id === seasonContext.latestSeasonId;
                   return (
                     <option key={s.id} value={s.id}>
                       {s.seasonLabel}
-                      {s.club
-                        ? ` — ${s.club}${dup ? '' : ''}`
-                        : ''}
+                      {s.club ? ` — ${s.club}` : ''}
+                      {isCurrent ? ' (Hiện tại)' : ''}
                     </option>
                   );
                 })}
               </select>
             ) : (
               <div className="rounded-sm border border-line bg-canvas px-3 py-1.5 text-xs text-ink-secondary">
-                Tự tạo Mùa 1 ({save.playerProfile.currentClub || 'CLB'})
+                Tự tạo {seasonContext.seasonLabel} ({seasonContext.currentClub || 'CLB'})
               </div>
             )}
           </div>
@@ -435,7 +426,7 @@ export function QuickMatchLogModal({ save }: QuickMatchLogModalProps) {
               Giải đấu (
               {scope === 'national'
                 ? nationalTeamName
-                : selectedSeason?.club || save.playerProfile.currentClub || 'CLB'}
+                : selectedSeason?.club || seasonContext.currentClub || 'CLB'}
               )
             </span>
             {scopedExistingComps.length > 0 && (

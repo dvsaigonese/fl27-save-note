@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Edit2, Edit3, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { createId, useCareerStore } from '../../store';
+import { createId, useCareerStore, useCurrentSeasonContext } from '../../store';
 import type {
   CareerSave,
   CustomProfile,
@@ -42,15 +42,14 @@ export function CustomDashboard({ save }: CustomDashboardProps) {
     setEditingProfile(false);
   };
 
+  const seasonContext = useCurrentSeasonContext(save);
+
   const openNewSeason = () => {
-    const nextNum =
-      save.customSeasons.reduce((max, s) => Math.max(max, s.seasonNumber), 0) +
-      1;
     setSeasonForm({
       id: createId('cst_s'),
-      seasonNumber: nextNum,
-      seasonLabel: `Mùa ${nextNum}`,
-      team: profile.clubOrTeam || '',
+      seasonNumber: seasonContext.nextSeason.seasonNumber,
+      seasonLabel: seasonContext.nextSeason.seasonLabel,
+      team: seasonContext.nextSeason.club,
       summaryMetricLabel: 'Kết quả chính',
       summaryMetricValue: '',
       matches: 0,
