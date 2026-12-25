@@ -6,8 +6,10 @@ import {
   Flag,
   Globe,
   Plus,
+  RotateCcw,
   Shield,
   Trash2,
+  X,
   Zap,
 } from 'lucide-react';
 import type {
@@ -64,6 +66,11 @@ interface BalSeasonsTableProps {
     competitionId: string,
     scope: 'club' | 'national'
   ) => void;
+  onDeleteMatchLog: (
+    seasonId: string,
+    competitionId: string,
+    matchId: string
+  ) => void;
 }
 
 export function BalSeasonsTable({
@@ -87,18 +94,21 @@ export function BalSeasonsTable({
   onEditCompetition,
   onDeleteCompetition,
   onQuickLogForComp,
+  onDeleteMatchLog,
 }: BalSeasonsTableProps) {
-  // 100% collapsed by default on page load, reload, and save switches
+  // Individual season rows in BOTH Club & National Team tables default to collapsed (>)
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [isNtSectionOpen, setIsNtSectionOpen] = useState(false);
   const [expandedNtIds, setExpandedNtIds] = useState<Record<string, boolean>>(
     {}
   );
+  const [expandedLogCompIds, setExpandedLogCompIds] = useState<
+    Record<string, boolean>
+  >({});
 
   useEffect(() => {
     setExpandedIds({});
-    setIsNtSectionOpen(false);
     setExpandedNtIds({});
+    setExpandedLogCompIds({});
   }, [saveId]);
 
   const toggleExpand = (id: string) => {
@@ -107,6 +117,10 @@ export function BalSeasonsTable({
 
   const toggleNtExpand = (groupKey: string) => {
     setExpandedNtIds((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
+  };
+
+  const toggleCompLogs = (compId: string) => {
+    setExpandedLogCompIds((prev) => ({ ...prev, [compId]: !prev[compId] }));
   };
 
   const clubAwardBreakdown = useMemo(() => {
@@ -393,96 +407,177 @@ export function BalSeasonsTable({
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-line/60">
-                                      {matchedCompetitions.map((item) => (
-                                        <tr
-                                          key={item.comp.id}
-                                          className="hover:bg-hover/40"
-                                        >
-                                          <td className="px-3 py-2 font-medium text-ink">
-                                            <span>{item.comp.name}</span>
-                                            {item.loggedMatches > 0 && (
-                                              <span
-                                                className="cv-num ml-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent"
-                                                title={`Nền: ${item.baseline.matches} trận + Match Log: ${item.loggedMatches} trận`}
-                                              >
-                                                +{item.loggedMatches} log
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td className="px-3 py-2">
-                                            <Badge
-                                              tone="neutral"
-                                              className="font-mono text-[10px]"
-                                            >
-                                              {item.comp.type}
-                                            </Badge>
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono">
-                                            {item.appearances}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
-                                            {item.goals}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono text-ink-secondary">
-                                            {item.assists}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono font-semibold text-accent">
-                                            {item.totalGA}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono">
-                                            {item.avgRating > 0
-                                              ? item.avgRating.toFixed(2)
-                                              : '—'}
-                                          </td>
-                                          <td className="max-w-[200px] truncate px-3 py-2 text-ink-muted">
-                                            {item.comp.notes || '—'}
-                                          </td>
-                                          <td className="px-3 py-2 text-right">
-                                            <div className="inline-flex items-center gap-0.5">
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onQuickLogForComp(
-                                                    season.id,
-                                                    item.comp.id,
-                                                    'club'
-                                                  )
-                                                }
-                                                className="rounded p-1 text-ink-muted hover:bg-accent-soft hover:text-accent"
-                                                title="Ghi nhanh 1 trận vào giải này"
-                                              >
-                                                <Zap className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onEditCompetition(
-                                                    season,
-                                                    item.comp
-                                                  )
-                                                }
-                                                className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
-                                                title="Sửa giải đấu"
-                                              >
-                                                <Edit2 className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onDeleteCompetition(
-                                                    season,
-                                                    item.comp.id
-                                                  )
-                                                }
-                                                className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                                                title="Xóa giải đấu"
-                                              >
-                                                <Trash2 className="h-3 w-3" />
-                                              </button>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      ))}
+                                      {matchedCompetitions.map((item) => {
+                                        const logsOpen = Boolean(
+                                          expandedLogCompIds[item.comp.id]
+                                        );
+                                        const recentLogs = [
+                                          ...item.matchLogs,
+                                        ].reverse();
+
+                                        return (
+                                          <Fragment key={item.comp.id}>
+                                            <tr className="hover:bg-hover/40">
+                                              <td className="px-3 py-2 font-medium text-ink">
+                                                <span>{item.comp.name}</span>
+                                                {item.loggedMatches > 0 && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      toggleCompLogs(
+                                                        item.comp.id
+                                                      )
+                                                    }
+                                                    className="cv-num ml-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent transition-colors hover:bg-accent hover:text-accent-contrast"
+                                                    title={`Nền: ${item.baseline.matches} trận + Đã cộng nhanh: ${item.loggedMatches} trận. Bấm để xem/hoàn tác`}
+                                                  >
+                                                    +{item.loggedMatches} log
+                                                  </button>
+                                                )}
+                                              </td>
+                                              <td className="px-3 py-2">
+                                                <Badge
+                                                  tone="neutral"
+                                                  className="font-mono text-[10px]"
+                                                >
+                                                  {item.comp.type}
+                                                </Badge>
+                                              </td>
+                                              <td className="px-3 py-2 text-right font-mono">
+                                                {item.appearances}
+                                              </td>
+                                              <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
+                                                {item.goals}
+                                              </td>
+                                              <td className="px-3 py-2 text-right font-mono text-ink-secondary">
+                                                {item.assists}
+                                              </td>
+                                              <td className="px-3 py-2 text-right font-mono font-semibold text-accent">
+                                                {item.totalGA}
+                                              </td>
+                                              <td className="px-3 py-2 text-right font-mono">
+                                                {item.avgRating > 0
+                                                  ? item.avgRating.toFixed(2)
+                                                  : '—'}
+                                              </td>
+                                              <td className="max-w-[200px] truncate px-3 py-2 text-ink-muted">
+                                                {item.comp.notes || '—'}
+                                              </td>
+                                              <td className="px-3 py-2 text-right">
+                                                <div className="inline-flex items-center gap-0.5">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      onQuickLogForComp(
+                                                        season.id,
+                                                        item.comp.id,
+                                                        'club'
+                                                      )
+                                                    }
+                                                    className="rounded p-1 text-ink-muted hover:bg-accent-soft hover:text-accent"
+                                                    title="Cộng nhanh 1 trận vào giải này"
+                                                  >
+                                                    <Zap className="h-3 w-3" />
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      onEditCompetition(
+                                                        season,
+                                                        item.comp
+                                                      )
+                                                    }
+                                                    className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                                                    title="Sửa giải đấu"
+                                                  >
+                                                    <Edit2 className="h-3 w-3" />
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      onDeleteCompetition(
+                                                        season,
+                                                        item.comp.id
+                                                      )
+                                                    }
+                                                    className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                                                    title="Xóa giải đấu"
+                                                  >
+                                                    <Trash2 className="h-3 w-3" />
+                                                  </button>
+                                                </div>
+                                              </td>
+                                            </tr>
+
+                                            {logsOpen &&
+                                              recentLogs.length > 0 && (
+                                                <tr className="bg-canvas/50">
+                                                  <td
+                                                    colSpan={9}
+                                                    className="px-3 py-2"
+                                                  >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                                      <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                                                          Đã cộng nhanh:
+                                                        </span>
+                                                        {recentLogs.map(
+                                                          (log, idx) => (
+                                                            <span
+                                                              key={log.id}
+                                                              className="cv-num inline-flex items-center gap-1 rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary"
+                                                            >
+                                                              <span>
+                                                                #
+                                                                {recentLogs.length -
+                                                                  idx}
+                                                                : {log.goals}B ·{' '}
+                                                                {log.assists}KT
+                                                                {log.rating > 0
+                                                                  ? ` · ${log.rating.toFixed(1)}`
+                                                                  : ''}
+                                                              </span>
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  onDeleteMatchLog(
+                                                                    season.id,
+                                                                    item.comp
+                                                                      .id,
+                                                                    log.id
+                                                                  )
+                                                                }
+                                                                title="Xóa trận này (tự trừ lại tổng giải)"
+                                                                className="rounded p-0.5 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                                                              >
+                                                                <X className="h-2.5 w-2.5" />
+                                                              </button>
+                                                            </span>
+                                                          )
+                                                        )}
+                                                      </div>
+
+                                                      <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                          onDeleteMatchLog(
+                                                            season.id,
+                                                            item.comp.id,
+                                                            recentLogs[0].id
+                                                          )
+                                                        }
+                                                        className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-danger hover:underline"
+                                                      >
+                                                        <RotateCcw className="h-2.5 w-2.5" />
+                                                        Hoàn tác trận gần nhất
+                                                      </button>
+                                                    </div>
+                                                  </td>
+                                                </tr>
+                                              )}
+                                          </Fragment>
+                                        );
+                                      })}
                                     </tbody>
                                   </table>
                                 </div>
@@ -554,23 +649,9 @@ export function BalSeasonsTable({
       {/* ==================== 02. NATIONAL TEAM CAREER TABLE ==================== */}
       {showNationalSection && (
         <section className="cv-card overflow-hidden">
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 bg-canvas/60 px-5 py-3 transition-colors hover:bg-hover/40 ${
-              isNtSectionOpen ? 'border-b border-line' : ''
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => setIsNtSectionOpen((prev) => !prev)}
-              aria-expanded={isNtSectionOpen}
-              className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left"
-            >
-              {isNtSectionOpen ? (
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-accent" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-              )}
-              <Flag className="h-3.5 w-3.5 shrink-0 text-accent" />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas/60 px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Flag className="h-3.5 w-3.5 text-accent" />
               <span className="cv-kicker">
                 / {scope === 'national' ? '01' : '02'} · INTERNATIONAL CAREER ·
                 SỰ NGHIỆP ĐỘI TUYỂN QUỐC GIA
@@ -578,29 +659,16 @@ export function BalSeasonsTable({
               <Badge tone="accent" className="font-mono text-[10px]">
                 {nationalTeamName}
               </Badge>
-
-              {!isNtSectionOpen && (
-                <span className="cv-num ml-1 font-mono text-[11px] text-ink-muted">
-                  {nationalGroups.length > 0
-                    ? `${nationalTotals.seasonsCount} mùa · ${nationalTotals.appearances} trận · ${nationalTotals.goals}B · ${nationalTotals.assists}KT${
-                        nationalTotals.trophiesCount > 0
-                          ? ` · ${nationalTotals.trophiesCount} danh hiệu`
-                          : ''
-                      }`
-                    : 'Chưa có giải đấu'}
-                </span>
-              )}
-            </button>
+            </div>
 
             <div className="flex items-center gap-2">
               {!showClubSection && renderScopeSubTabs()}
               {hasAnySeasons && latestSeason && (
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAddCompetition(latestSeason, 'National Team');
-                  }}
+                  onClick={() =>
+                    onAddCompetition(latestSeason, 'National Team')
+                  }
                   className="cv-btn cv-btn-secondary py-1 text-xs"
                 >
                   <Plus className="h-3 w-3 text-accent" />
@@ -610,297 +678,383 @@ export function BalSeasonsTable({
             </div>
           </div>
 
-          {isNtSectionOpen &&
-            (nationalGroups.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-ink-muted">
-                <span>
-                  Chưa có thống kê giải đấu cấp Đội tuyển Quốc gia (nhóm{' '}
-                  <code className="rounded bg-elevated px-1 py-0.5 font-mono text-[11px] text-ink">
-                    National Team
-                  </code>
-                  ).
-                </span>
-                {latestSeason && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onAddCompetition(latestSeason, 'National Team')
-                    }
-                    className="font-mono text-xs font-semibold text-accent hover:underline"
-                  >
-                    + Thêm giải ĐTQG đầu tiên
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="cv-num w-full min-w-[800px] border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                      <th className="w-9 px-3 py-3" />
-                      <th className="px-3 py-3 font-semibold">
-                        Mùa giải / Đội tuyển
-                      </th>
-                      <th className="min-w-[200px] px-3 py-3 font-semibold">
-                        Danh hiệu ĐTQG
-                      </th>
-                      <th className="px-3 py-3 text-right font-semibold">Trận</th>
-                      <th className="px-3 py-3 text-right font-semibold">Bàn</th>
-                      <th className="px-3 py-3 text-right font-semibold">KT</th>
-                      <th className="px-3 py-3 text-right font-semibold">
-                        G+A/Trận
-                      </th>
-                      <th className="px-3 py-3 text-right font-semibold">
-                        Điểm TB
-                      </th>
-                      <th className="w-24 px-3 py-3 text-right font-semibold">
-                        Thao tác
-                      </th>
-                    </tr>
-                  </thead>
+          {nationalGroups.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-ink-muted">
+              <span>
+                Chưa có thống kê giải đấu cấp Đội tuyển Quốc gia (nhóm{' '}
+                <code className="rounded bg-elevated px-1 py-0.5 font-mono text-[11px] text-ink">
+                  National Team
+                </code>
+                ).
+              </span>
+              {latestSeason && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAddCompetition(latestSeason, 'National Team')
+                  }
+                  className="font-mono text-xs font-semibold text-accent hover:underline"
+                >
+                  + Thêm giải ĐTQG đầu tiên
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="cv-num w-full min-w-[800px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    <th className="w-9 px-3 py-3" />
+                    <th className="px-3 py-3 font-semibold">
+                      Mùa giải / Đội tuyển
+                    </th>
+                    <th className="min-w-[200px] px-3 py-3 font-semibold">
+                      Danh hiệu ĐTQG
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">Trận</th>
+                    <th className="px-3 py-3 text-right font-semibold">Bàn</th>
+                    <th className="px-3 py-3 text-right font-semibold">KT</th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      G+A/Trận
+                    </th>
+                    <th className="px-3 py-3 text-right font-semibold">
+                      Điểm TB
+                    </th>
+                    <th className="w-24 px-3 py-3 text-right font-semibold">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
 
-                  <tbody className="divide-y divide-line">
-                    {nationalGroups.map((group) => {
-                      const isExpanded = Boolean(expandedNtIds[group.groupKey]);
+                <tbody className="divide-y divide-line">
+                  {nationalGroups.map((group) => {
+                    const isExpanded = Boolean(expandedNtIds[group.groupKey]);
 
-                      return (
-                        <Fragment key={group.groupKey}>
-                          <tr className="transition-colors hover:bg-hover/50">
-                            <td className="px-3 py-3">
-                              <button
-                                type="button"
-                                onClick={() => toggleNtExpand(group.groupKey)}
-                                className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
-                                aria-label="Mở rộng giải ĐTQG"
-                              >
-                                {isExpanded ? (
-                                  <ChevronDown className="h-3.5 w-3.5 text-accent" />
-                                ) : (
-                                  <ChevronRight className="h-3.5 w-3.5" />
-                                )}
-                              </button>
-                            </td>
+                    return (
+                      <Fragment key={group.groupKey}>
+                        <tr className="transition-colors hover:bg-hover/50">
+                          <td className="px-3 py-3">
+                            <button
+                              type="button"
+                              onClick={() => toggleNtExpand(group.groupKey)}
+                              className="rounded p-1 text-ink-muted hover:bg-surface hover:text-ink"
+                              aria-label="Mở rộng giải ĐTQG"
+                            >
+                              {isExpanded ? (
+                                <ChevronDown className="h-3.5 w-3.5 text-accent" />
+                              ) : (
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </td>
 
-                            <td className="px-3 py-3">
-                              <div className="font-semibold text-ink">
-                                {group.seasonLabel}
+                          <td className="px-3 py-3">
+                            <div className="font-semibold text-ink">
+                              {group.seasonLabel}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-accent">
+                              {nationalTeamName}
+                              <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                                ({group.competitions.length} giải quốc tế)
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="px-3 py-3">
+                            <SeasonAwardsCell
+                              trophies={group.trophies}
+                              nationalTeamName={nationalTeamName}
+                            />
+                          </td>
+
+                          <td className="px-3 py-3 text-right font-mono text-ink">
+                            {group.appearances}
+                          </td>
+                          <td className="px-3 py-3 text-right font-mono font-semibold text-ink">
+                            {group.goals}
+                          </td>
+                          <td className="px-3 py-3 text-right font-mono text-ink-secondary">
+                            {group.assists}
+                          </td>
+                          <td className="px-3 py-3 text-right font-mono font-semibold text-accent">
+                            {group.gaPerMatch.toFixed(2)}
+                          </td>
+                          <td className="px-3 py-3 text-right font-mono text-ink">
+                            {group.avgRating > 0
+                              ? group.avgRating.toFixed(2)
+                              : '—'}
+                          </td>
+                          <td className="px-3 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onAddCompetition(
+                                  group.canonicalSeason,
+                                  'National Team'
+                                )
+                              }
+                              title="Thêm giải ĐTQG vào mùa này"
+                              className="rounded p-1.5 text-ink-muted hover:bg-surface hover:text-accent"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+
+                        {isExpanded && (
+                          <tr className="bg-canvas/70">
+                            <td colSpan={9} className="px-6 py-3">
+                              <div className="overflow-hidden rounded-sm border border-line bg-surface">
+                                <table className="w-full text-left text-xs">
+                                  <thead>
+                                    <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                                      <th className="px-3 py-1.5">
+                                        Giải đấu Quốc tế
+                                      </th>
+                                      <th className="px-3 py-1.5 text-right">
+                                        Trận
+                                      </th>
+                                      <th className="px-3 py-1.5 text-right">
+                                        Bàn
+                                      </th>
+                                      <th className="px-3 py-1.5 text-right">
+                                        KT
+                                      </th>
+                                      <th className="px-3 py-1.5 text-right">
+                                        G+A
+                                      </th>
+                                      <th className="px-3 py-1.5 text-right">
+                                        TB
+                                      </th>
+                                      <th className="px-3 py-1.5">Ghi chú</th>
+                                      <th className="w-24 px-3 py-1.5 text-right" />
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-line/60">
+                                    {group.competitions.map((row) => {
+                                      const logsOpen = Boolean(
+                                        expandedLogCompIds[row.computed.comp.id]
+                                      );
+                                      const recentLogs = [
+                                        ...row.computed.matchLogs,
+                                      ].reverse();
+
+                                      return (
+                                        <Fragment key={row.computed.comp.id}>
+                                          <tr className="hover:bg-hover/40">
+                                            <td className="px-3 py-2 font-medium text-ink">
+                                              <span>
+                                                {row.computed.comp.name}
+                                              </span>
+                                              {row.computed.loggedMatches >
+                                                0 && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    toggleCompLogs(
+                                                      row.computed.comp.id
+                                                    )
+                                                  }
+                                                  className="cv-num ml-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent transition-colors hover:bg-accent hover:text-accent-contrast"
+                                                  title={`Nền: ${row.computed.baseline.matches} trận + Đã cộng nhanh: ${row.computed.loggedMatches} trận. Bấm để xem/hoàn tác`}
+                                                >
+                                                  +{row.computed.loggedMatches}{' '}
+                                                  log
+                                                </button>
+                                              )}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono">
+                                              {row.computed.appearances}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
+                                              {row.computed.goals}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono text-ink-secondary">
+                                              {row.computed.assists}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono font-semibold text-accent">
+                                              {row.computed.totalGA}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono">
+                                              {row.computed.avgRating > 0
+                                                ? row.computed.avgRating.toFixed(
+                                                    2
+                                                  )
+                                                : '—'}
+                                            </td>
+                                            <td className="max-w-[220px] truncate px-3 py-2 text-ink-muted">
+                                              {row.computed.comp.notes || '—'}
+                                            </td>
+                                            <td className="px-3 py-2 text-right">
+                                              <div className="inline-flex items-center gap-0.5">
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    onQuickLogForComp(
+                                                      row.seasonId,
+                                                      row.computed.comp.id,
+                                                      'national'
+                                                    )
+                                                  }
+                                                  className="rounded p-1 text-ink-muted hover:bg-accent-soft hover:text-accent"
+                                                  title="Cộng nhanh 1 trận ĐTQG"
+                                                >
+                                                  <Zap className="h-3 w-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    onEditCompetition(
+                                                      row.seasonRef,
+                                                      row.computed.comp
+                                                    )
+                                                  }
+                                                  className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
+                                                  title="Sửa giải đấu"
+                                                >
+                                                  <Edit2 className="h-3 w-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    onDeleteCompetition(
+                                                      row.seasonRef,
+                                                      row.computed.comp.id
+                                                    )
+                                                  }
+                                                  className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                                                  title="Xóa giải đấu"
+                                                >
+                                                  <Trash2 className="h-3 w-3" />
+                                                </button>
+                                              </div>
+                                            </td>
+                                          </tr>
+
+                                          {logsOpen &&
+                                            recentLogs.length > 0 && (
+                                              <tr className="bg-canvas/50">
+                                                <td
+                                                  colSpan={8}
+                                                  className="px-3 py-2"
+                                                >
+                                                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                      <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                                                        Đã cộng nhanh:
+                                                      </span>
+                                                      {recentLogs.map(
+                                                        (log, idx) => (
+                                                          <span
+                                                            key={log.id}
+                                                            className="cv-num inline-flex items-center gap-1 rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary"
+                                                          >
+                                                            <span>
+                                                              #
+                                                              {recentLogs.length -
+                                                                idx}
+                                                              : {log.goals}B ·{' '}
+                                                              {log.assists}KT
+                                                              {log.rating > 0
+                                                                ? ` · ${log.rating.toFixed(1)}`
+                                                                : ''}
+                                                            </span>
+                                                            <button
+                                                              type="button"
+                                                              onClick={() =>
+                                                                onDeleteMatchLog(
+                                                                  row.seasonId,
+                                                                  row.computed
+                                                                    .comp.id,
+                                                                  log.id
+                                                                )
+                                                              }
+                                                              title="Xóa trận này (tự trừ lại tổng giải)"
+                                                              className="rounded p-0.5 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                                                            >
+                                                              <X className="h-2.5 w-2.5" />
+                                                            </button>
+                                                          </span>
+                                                        )
+                                                      )}
+                                                    </div>
+
+                                                    <button
+                                                      type="button"
+                                                      onClick={() =>
+                                                        onDeleteMatchLog(
+                                                          row.seasonId,
+                                                          row.computed.comp.id,
+                                                          recentLogs[0].id
+                                                        )
+                                                      }
+                                                      className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-danger hover:underline"
+                                                    >
+                                                      <RotateCcw className="h-2.5 w-2.5" />
+                                                      Hoàn tác trận gần nhất
+                                                    </button>
+                                                  </div>
+                                                </td>
+                                              </tr>
+                                            )}
+                                        </Fragment>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
                               </div>
-                              <div className="mt-0.5 text-[11px] text-accent">
-                                {nationalTeamName}
-                                <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
-                                  ({group.competitions.length} giải quốc tế)
-                                </span>
-                              </div>
-                            </td>
-
-                            <td className="px-3 py-3">
-                              <SeasonAwardsCell
-                                trophies={group.trophies}
-                                nationalTeamName={nationalTeamName}
-                              />
-                            </td>
-
-                            <td className="px-3 py-3 text-right font-mono text-ink">
-                              {group.appearances}
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono font-semibold text-ink">
-                              {group.goals}
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono text-ink-secondary">
-                              {group.assists}
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono font-semibold text-accent">
-                              {group.gaPerMatch.toFixed(2)}
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono text-ink">
-                              {group.avgRating > 0
-                                ? group.avgRating.toFixed(2)
-                                : '—'}
-                            </td>
-                            <td className="px-3 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onAddCompetition(
-                                    group.canonicalSeason,
-                                    'National Team'
-                                  )
-                                }
-                                title="Thêm giải ĐTQG vào mùa này"
-                                className="rounded p-1.5 text-ink-muted hover:bg-surface hover:text-accent"
-                              >
-                                <Plus className="h-3.5 w-3.5" />
-                              </button>
                             </td>
                           </tr>
-
-                          {isExpanded && (
-                            <tr className="bg-canvas/70">
-                              <td colSpan={9} className="px-6 py-3">
-                                <div className="overflow-hidden rounded-sm border border-line bg-surface">
-                                  <table className="w-full text-left text-xs">
-                                    <thead>
-                                      <tr className="border-b border-line bg-canvas font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                                        <th className="px-3 py-1.5">
-                                          Giải đấu Quốc tế
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                          Trận
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                          Bàn
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                          KT
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                          G+A
-                                        </th>
-                                        <th className="px-3 py-1.5 text-right">
-                                          TB
-                                        </th>
-                                        <th className="px-3 py-1.5">Ghi chú</th>
-                                        <th className="w-24 px-3 py-1.5 text-right" />
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-line/60">
-                                      {group.competitions.map((row) => (
-                                        <tr
-                                          key={row.computed.comp.id}
-                                          className="hover:bg-hover/40"
-                                        >
-                                          <td className="px-3 py-2 font-medium text-ink">
-                                            <span>{row.computed.comp.name}</span>
-                                            {row.computed.loggedMatches > 0 && (
-                                              <span
-                                                className="cv-num ml-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent"
-                                                title={`Nền: ${row.computed.baseline.matches} trận + Match Log: ${row.computed.loggedMatches} trận`}
-                                              >
-                                                +{row.computed.loggedMatches} log
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono">
-                                            {row.computed.appearances}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
-                                            {row.computed.goals}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono text-ink-secondary">
-                                            {row.computed.assists}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono font-semibold text-accent">
-                                            {row.computed.totalGA}
-                                          </td>
-                                          <td className="px-3 py-2 text-right font-mono">
-                                            {row.computed.avgRating > 0
-                                              ? row.computed.avgRating.toFixed(2)
-                                              : '—'}
-                                          </td>
-                                          <td className="max-w-[220px] truncate px-3 py-2 text-ink-muted">
-                                            {row.computed.comp.notes || '—'}
-                                          </td>
-                                          <td className="px-3 py-2 text-right">
-                                            <div className="inline-flex items-center gap-0.5">
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onQuickLogForComp(
-                                                    row.seasonId,
-                                                    row.computed.comp.id,
-                                                    'national'
-                                                  )
-                                                }
-                                                className="rounded p-1 text-ink-muted hover:bg-accent-soft hover:text-accent"
-                                                title="Ghi nhanh 1 trận ĐTQG"
-                                              >
-                                                <Zap className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onEditCompetition(
-                                                    row.seasonRef,
-                                                    row.computed.comp
-                                                  )
-                                                }
-                                                className="rounded p-1 text-ink-muted hover:bg-hover hover:text-ink"
-                                                title="Sửa giải đấu"
-                                              >
-                                                <Edit2 className="h-3 w-3" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  onDeleteCompetition(
-                                                    row.seasonRef,
-                                                    row.computed.comp.id
-                                                  )
-                                                }
-                                                className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                                                title="Xóa giải đấu"
-                                              >
-                                                <Trash2 className="h-3 w-3" />
-                                              </button>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-
-                  <tfoot>
-                    <tr className="border-t-2 border-line-strong bg-canvas font-semibold text-ink">
-                      <td className="px-3 py-3" />
-                      <td className="px-3 py-3 font-mono text-[11px] uppercase tracking-wider">
-                        Tổng Đội tuyển QG ({nationalTotals.seasonsCount} mùa)
-                      </td>
-                      <td className="px-3 py-3 font-mono text-xs text-ink-secondary">
-                        {ntAwardBreakdown.individual > 0 ? (
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                            <span>{ntAwardBreakdown.team} cúp</span>
-                            <span className="text-line-strong">·</span>
-                            <span className="text-[var(--cv-amber)]">
-                              {ntAwardBreakdown.individual} cá nhân
-                            </span>
-                          </span>
-                        ) : (
-                          `${nationalTotals.trophiesCount} cúp`
                         )}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono">
-                        {nationalTotals.appearances}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono">
-                        {nationalTotals.goals}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono text-ink-secondary">
-                        {nationalTotals.assists}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono text-accent">
-                        {nationalTotals.gaPerMatch.toFixed(2)}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono">
-                        {nationalTotals.avgRating > 0
-                          ? nationalTotals.avgRating.toFixed(2)
-                          : '—'}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono text-[11px] text-ink-muted">
-                        {nationalTotals.totalGA} G+A
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            ))}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+
+                <tfoot>
+                  <tr className="border-t-2 border-line-strong bg-canvas font-semibold text-ink">
+                    <td className="px-3 py-3" />
+                    <td className="px-3 py-3 font-mono text-[11px] uppercase tracking-wider">
+                      Tổng Đội tuyển QG ({nationalTotals.seasonsCount} mùa)
+                    </td>
+                    <td className="px-3 py-3 font-mono text-xs text-ink-secondary">
+                      {ntAwardBreakdown.individual > 0 ? (
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span>{ntAwardBreakdown.team} cúp</span>
+                          <span className="text-line-strong">·</span>
+                          <span className="text-[var(--cv-amber)]">
+                            {ntAwardBreakdown.individual} cá nhân
+                          </span>
+                        </span>
+                      ) : (
+                        `${nationalTotals.trophiesCount} cúp`
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono">
+                      {nationalTotals.appearances}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono">
+                      {nationalTotals.goals}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono text-ink-secondary">
+                      {nationalTotals.assists}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono text-accent">
+                      {nationalTotals.gaPerMatch.toFixed(2)}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono">
+                      {nationalTotals.avgRating > 0
+                        ? nationalTotals.avgRating.toFixed(2)
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono text-[11px] text-ink-muted">
+                      {nationalTotals.totalGA} G+A
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
         </section>
       )}
 

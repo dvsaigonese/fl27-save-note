@@ -116,12 +116,12 @@ export function TopBar({
             <button
               type="button"
               onClick={() => openQuickLogModal()}
-              className="cv-btn cv-btn-primary py-1.5 text-xs"
-              title="Ghi nhanh thông số sau trận đấu (Phím tắt: N)"
+              className="cv-btn cv-btn-secondary py-1.5 text-xs"
+              title="Cộng nhanh 1 trận vào mùa giải (Phím tắt: N)"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 text-ink-secondary" />
               <span>Ghi trận</span>
-              <kbd className="hidden rounded bg-black/15 px-1 py-0.5 font-mono text-[10px] leading-none sm:inline">
+              <kbd className="hidden rounded border border-line bg-canvas px-1 py-0.5 font-mono text-[10px] leading-none text-ink-muted sm:inline">
                 N
               </kbd>
             </button>

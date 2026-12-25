@@ -3,11 +3,9 @@ import { ArrowRightLeft, Layers, Plus, RotateCcw } from 'lucide-react';
 import {
   DEFAULT_BAL_FILTER,
   applyManualCompetitionTotals,
-  computeAutoMilestones,
   computeBalCareerSummary,
   computeCompetitionStats,
   createId,
-  extractAllMatchLogs,
   extractBalFilterOptions,
   extractNationalTeamSeasonGroups,
   filterAndSortBalSeasons,
@@ -24,15 +22,11 @@ import type {
   CareerScopeFilter,
   CompetitionStat,
   CompetitionType,
-  FlattenedMatchLog,
 } from '../../types';
 import { EmptyState } from '../common/EmptyState';
 import { Modal } from '../common/Modal';
-import { BalAutoMilestones } from './BalAutoMilestones';
 import { BalCharts } from './BalCharts';
 import { BalFilterBar, type CareerViewMode } from './BalFilterBar';
-import { BalMatchHistory } from './BalMatchHistory';
-import { BalRecentForm } from './BalRecentForm';
 import { BalSeasonsTable } from './BalSeasonsTable';
 import { BalTimelineView } from './BalTimelineView';
 import { PlayerProfileCard } from './PlayerProfileCard';
@@ -315,17 +309,6 @@ export function BalDashboard({ save }: BalDashboardProps) {
     };
   }, [careerScope, clubFilteredSummary, nationalTotals, grandTotal]);
 
-  // Match logs & Auto Milestones
-  const allMatchLogs = useMemo(() => extractAllMatchLogs(save, 'all'), [save]);
-  const scopedMatchLogs = useMemo(
-    () => extractAllMatchLogs(save, careerScope),
-    [save, careerScope]
-  );
-  const autoMilestones = useMemo(
-    () => computeAutoMilestones(save, careerScope),
-    [save, careerScope]
-  );
-
   // Handlers
   const openNewSeason = () => {
     setSeasonForm({
@@ -482,22 +465,12 @@ export function BalDashboard({ save }: BalDashboardProps) {
     setCompModalState(null);
   };
 
-  const handleDeleteMatchLog = (item: FlattenedMatchLog) => {
-    const label = item.log.opponent
-      ? `trận gặp ${item.log.opponent} (${item.competitionName})`
-      : `trận đấu tại ${item.competitionName}`;
-    if (
-      window.confirm(
-        `Xóa ${label}? Thống kê giải đấu và mùa giải sẽ tự động trừ lại chính xác.`
-      )
-    ) {
-      deleteBalMatch(
-        save.id,
-        item.seasonId,
-        item.competitionId,
-        item.log.id
-      );
-    }
+  const handleDeleteMatchLog = (
+    seasonId: string,
+    competitionId: string,
+    matchId: string
+  ) => {
+    deleteBalMatch(save.id, seasonId, competitionId, matchId);
   };
 
   const editingCompStats = useMemo(
@@ -528,18 +501,7 @@ export function BalDashboard({ save }: BalDashboardProps) {
         onGoToTrophies={() => setActiveSection('trophies')}
       />
 
-      {/* Automatic Career Records Strip */}
-      <BalAutoMilestones milestones={autoMilestones} scope={careerScope} />
-
-      {/* Recent Form 5-10 Matches Strip (rendered when match logs exist) */}
-      <BalRecentForm
-        logs={scopedMatchLogs}
-        scope={careerScope}
-        onSelectMatch={(item) => openQuickLogModal({ editing: item })}
-        onOpenHistory={() => setViewMode('matches')}
-      />
-
-      {/* Interactive Filter, Sort, 3-Tab View Switcher & Live Filtered Summary */}
+      {/* Interactive Filter, Sort, Table/Timeline Switcher & Live Filtered Summary */}
       <BalFilterBar
         seasons={save.balSeasons}
         clubs={filterOptions.clubs}
@@ -549,28 +511,13 @@ export function BalDashboard({ save }: BalDashboardProps) {
         onChangeFilter={setFilter}
         summary={filterBarSummary}
         scope={careerScope}
-        matchLogsCount={allMatchLogs.length}
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
         onAddSeason={openNewSeason}
       />
 
-      {/* Main Content: Match History OR Analytics Table OR Career Timeline */}
-      {viewMode === 'matches' ? (
-        <BalMatchHistory
-          logs={allMatchLogs}
-          seasons={sortedSeasons}
-          scope={careerScope}
-          onChangeScope={handleChangeScope}
-          onAddMatch={() =>
-            openQuickLogModal({
-              presetScope: careerScope === 'national' ? 'national' : 'club',
-            })
-          }
-          onEditMatch={(item) => openQuickLogModal({ editing: item })}
-          onDeleteMatch={handleDeleteMatchLog}
-        />
-      ) : save.balSeasons.length === 0 ? (
+      {/* Main Content: Analytics Table OR Career Timeline */}
+      {save.balSeasons.length === 0 ? (
         <EmptyState
           icon={<Layers className="h-5 w-5" />}
           title="Chưa có dữ liệu mùa giải"
@@ -647,6 +594,7 @@ export function BalDashboard({ save }: BalDashboardProps) {
               presetScope,
             })
           }
+          onDeleteMatchLog={handleDeleteMatchLog}
         />
       )}
 

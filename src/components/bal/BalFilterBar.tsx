@@ -1,7 +1,6 @@
 import {
   ArrowDownUp,
   Award,
-  ClipboardList,
   GitCommitVertical,
   Plus,
   RotateCcw,
@@ -17,7 +16,7 @@ import {
 } from '../../store';
 import type { BalSeasonRecord, CareerScopeFilter } from '../../types';
 
-export type CareerViewMode = 'table' | 'timeline' | 'matches';
+export type CareerViewMode = 'table' | 'timeline';
 
 interface BalFilterBarProps {
   seasons: BalSeasonRecord[];
@@ -28,7 +27,6 @@ interface BalFilterBarProps {
   onChangeFilter: (next: BalFilterState) => void;
   summary: FilteredBalSummary;
   scope: CareerScopeFilter;
-  matchLogsCount: number;
   viewMode: CareerViewMode;
   onChangeViewMode: (mode: CareerViewMode) => void;
   onAddSeason: () => void;
@@ -62,7 +60,6 @@ export function BalFilterBar({
   onChangeFilter,
   summary,
   scope,
-  matchLogsCount,
   viewMode,
   onChangeViewMode,
   onAddSeason,
@@ -105,25 +102,21 @@ export function BalFilterBar({
   const titleByView: Record<CareerViewMode, string> = {
     table: 'Bảng phân tích Thống kê',
     timeline: 'Dòng thời gian Sự nghiệp',
-    matches: 'Nhật ký Trận đấu',
   };
 
   return (
     <div className="cv-card overflow-hidden">
-      {/* Header Row: Title + 3-Way View Switcher + Add Season */}
+      {/* Header Row: Title + Table/Timeline Switcher + Add Season */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div>
-          <span className="cv-kicker">
-            / CAREER PROGRESSION
-            {viewMode === 'matches' ? ' · MATCH LOGS' : ''}
-          </span>
+          <span className="cv-kicker">/ CAREER PROGRESSION</span>
           <h3 className="mt-0.5 font-display text-2xl font-bold uppercase tracking-tight text-ink">
             {titleByView[viewMode]}
           </h3>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Segmented Table / Timeline / Match History Switcher */}
+          {/* Segmented Table / Timeline Switcher */}
           <div className="flex flex-wrap items-center rounded-sm border border-line bg-canvas p-0.5">
             <button
               type="button"
@@ -149,46 +142,21 @@ export function BalFilterBar({
               <GitCommitVertical className="h-3.5 w-3.5" />
               Dòng thời gian
             </button>
-            <button
-              type="button"
-              onClick={() => onChangeViewMode('matches')}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold transition-colors ${
-                viewMode === 'matches'
-                  ? 'bg-ink text-surface'
-                  : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              <ClipboardList className="h-3.5 w-3.5" />
-              Nhật ký trận
-              <span
-                className={`cv-num rounded-sm px-1.5 py-0.5 font-mono text-[10px] ${
-                  viewMode === 'matches'
-                    ? 'bg-surface/20 text-surface'
-                    : 'bg-elevated text-ink-muted'
-                }`}
-              >
-                {matchLogsCount}
-              </span>
-            </button>
           </div>
 
-          {viewMode !== 'matches' && (
-            <button
-              type="button"
-              onClick={onAddSeason}
-              className="cv-btn cv-btn-primary text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Thêm mùa giải
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onAddSeason}
+            className="cv-btn cv-btn-primary text-xs"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Thêm mùa giải
+          </button>
         </div>
       </div>
 
-      {/* Season-level Filter & Sort Controls (hidden in Match History which has its own dedicated filters) */}
-      {viewMode !== 'matches' && (
-        <>
-          <div className="space-y-3 bg-canvas/50 px-5 py-3.5">
+      {/* Season-level Filter & Sort Controls */}
+      <div className="space-y-3 bg-canvas/50 px-5 py-3.5">
             {/* Club Quick-Filter Chips (shown when Club is in scope) */}
             {scope !== 'national' && clubs.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -436,8 +404,6 @@ export function BalFilterBar({
               </div>
             </div>
           )}
-        </>
-      )}
     </div>
   );
 }
